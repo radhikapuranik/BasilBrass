@@ -101,7 +101,7 @@ export const UNCLEAR_FINAL_STATUS: FinalStatus = "DECLINED";
  * The number on each report line. PARTY_SIZE = seats taken by the guest + plus-ones
  * when ATTENDING, and 0 for every other status (matches "G001 | ATTENDING | 2").
  */
-export const REPORT_NUMBER: "PARTY_SIZE" = "PARTY_SIZE";
+export const REPORT_NUMBER = "PARTY_SIZE" as const;
 
 /** Seat policy (documented in README). */
 export const SPLIT_PARTIES = false; // a party is seated whole or not at all

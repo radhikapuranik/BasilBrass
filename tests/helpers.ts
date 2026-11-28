@@ -23,7 +23,7 @@ export function guestRows(n: number, opts: { vip?: (i: number) => string; domain
 }
 
 export function eventFile(guests: Rows, ev: Partial<Record<string, string | number>> = {}): Uint8Array {
-  const e = { event_id: "EV-01", event_name: "Annual Client Dinner", venue_capacity: 60, host_email: "host@example.com", reminder_gap_minutes: 15, rsvp_window_minutes: 45, ...ev };
+  const e: Record<string, string | number | undefined> = { event_id: "EV-01", event_name: "Annual Client Dinner", venue_capacity: 60, host_email: "host@example.com", reminder_gap_minutes: 15, rsvp_window_minutes: 45, ...ev };
   return xlsx({ Guests: [GUEST_HEAD, ...guests], Event: [EVENT_HEAD, EVENT_HEAD.map((h) => e[h] as string | number)] });
 }
 

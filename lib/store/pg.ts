@@ -147,7 +147,12 @@ export class PgStore implements Store {
       throw e;
     }
   }
-  async migrate() {
+  /** Apply the idempotent schema once per database (skipped when it is already there). */
+  async migrate(force = false) {
+    if (!force) {
+      const r = await this.raw(`select to_regclass('public.locks') is not null and to_regclass('public.dietary') is not null as ready`);
+      if (r[0]?.ready) return;
+    }
     for (const s of SCHEMA_STATEMENTS) await this.raw(s);
   }
 

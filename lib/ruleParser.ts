@@ -193,7 +193,7 @@ export function ruleParse(rawText: string, ctx: RuleContext = {}): RuleResult {
 
   // explicit = a stated total ("+2", "family of four", "we are 3"); relations/numbered = people named.
   const named = plus + numbered;
-  let plusOnes: number | null = explicit !== null ? explicit : named;
+  const plusOnes: number | null = explicit !== null ? explicit : named;
   if (explicit !== null && named > 0 && explicit !== named) {
     if (explicit === 0) countKnown = false; // "just me" + "with my wife": contradictory
     else if (named > explicit) countKnown = false; // "+1 with my wife and son": unclear
@@ -248,6 +248,17 @@ export function ruleParse(rawText: string, ctx: RuleContext = {}): RuleResult {
   // A plus-one dietary note implies a plus-one we didn't count → not certain.
   const plusDiet = p.dietary.filter((d) => d.who === "plus_one").length;
   const dietMismatch = attending === "YES" && plusDiet > (p.plus_ones ?? 0);
+
+  // A plain "maybe" (no yes/no words, nothing else said) needs no AI: it always gets the one clarification.
+  const plainMaybe = maybe && !hasYes && !hasNo && !partyHit && residual === "" && !p.mentions_other_invited_guest;
+  if (plainMaybe) {
+    p.attending = "MAYBE";
+    p.plus_ones = null;
+    p.plus_ones_certain = false;
+    p.confidence = 0.9;
+    p.reason = "Sounds unsure (maybe / not decided yet).";
+    return { parsed: p, certain: true };
+  }
 
   const certain =
     !maybe &&

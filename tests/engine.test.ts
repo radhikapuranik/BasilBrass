@@ -138,7 +138,10 @@ describe("e2e (c)(d)(e)", () => {
   it("reminder 2 is skipped when it would land exactly at close; gap ≥ window → none", async () => {
     const { deps, clock } = makeDeps();
     const id = (await upload(deps, eventFile(guestRows(1), { reminder_gap_minutes: 15, rsvp_window_minutes: 30 }))).run_id!;
-    for (let i = 0; i < 35; i++) clock.advance(1), await processDue(deps, id);
+    for (let i = 0; i < 35; i++) {
+      clock.advance(1);
+      await processDue(deps, id);
+    }
     expect(count(await emails(deps, id), "REMINDER")).toBe(1);
     const id2 = (await upload(deps, eventFile(guestRows(1), { reminder_gap_minutes: 50, rsvp_window_minutes: 30 }))).run_id!;
     clock.advance(100);

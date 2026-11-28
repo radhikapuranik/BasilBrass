@@ -122,7 +122,11 @@ export class MemoryStore implements Store {
     return [...this.emails.values()].filter((e) => e.status === "sent" && (e.sent_at ?? "") >= iso).length;
   }
   async markEmailFailedByProviderId(providerId: string, error: string) {
-    for (const e of this.emails.values()) if (e.provider_id === providerId) e.status = "failed", (e.error = error);
+    for (const e of this.emails.values())
+      if (e.provider_id === providerId) {
+        e.status = "failed";
+        e.error = error;
+      }
   }
   async acquireLock(key: string, owner: string, ttlMs: number) {
     const now = Date.now();
