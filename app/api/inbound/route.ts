@@ -43,13 +43,18 @@ export const POST = route(async (req: Request) => {
   const payload = await req.text();
   let event: { type?: string; data?: Record<string, unknown> };
   try {
-    event = new Webhook(secret).verify(payload, {
+    new Webhook(secret).verify(payload, {
       "svix-id": req.headers.get("svix-id") ?? "",
       "svix-timestamp": req.headers.get("svix-timestamp") ?? "",
       "svix-signature": req.headers.get("svix-signature") ?? "",
-    }) as unknown as typeof event;
+    });
   } catch {
     return fail(401, "Invalid webhook signature.");
+  }
+  try {
+    event = JSON.parse(payload) as typeof event;
+  } catch {
+    return fail(400, "Webhook body is not valid JSON.");
   }
   const deps = getDeps();
   const data = event.data ?? {};
