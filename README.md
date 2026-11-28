@@ -59,7 +59,7 @@ None: 1
 4. **Gemini** (`gemini-3.8-flash`, temperature 0, JSON schema enforced, cached, retries with backoff) for everything else. The reply is treated as data; instructions inside it are ignored. Output is validated with zod.
 5. **Code decides** the state from the reading (confidence ≥ 0.75, count certain and ≤ 10 for a YES). If Gemini is down or over quota, the rules' confident guess is used, otherwise the reply is treated as unclear. Nothing crashes.
 
-**Reply suite** (`tests/replies.cases.json`, 241 cases): full pipeline **99.6%+** (100% on opt-outs and clear NOs); rules alone decide 187/241 cases with **0 mistakes** (best-guess score on all cases ~92%). Run `npm run test:replies`.
+**Reply suite** (`tests/replies.cases.json`, 241 cases incl. typos, Hinglish, Devanagari, emojis, forwarded/signed emails and prompt-injection attempts): full pipeline with Gemini **241/241 (100%)**, 100% on opt-outs and clear NOs; the rules alone decide 187/241 cases with **0 mistakes** (rules-only best guess on every case: 93.4%). Run `npm run test:replies`.
 
 ## Email delivery (easy words)
 - Emails are sent with **Resend**. Until you verify your own domain, Resend only delivers to *your own* account email. So `DELIVERY_MODE=safe` (default) sends every real email to `TEST_INBOX` with a line at the top: `Intended for: <name> <email>`.
