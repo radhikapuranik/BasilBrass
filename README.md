@@ -1,0 +1,130 @@
+# Basil & Brass RSVP Desk
+
+**Live:** https://basilbrass.vercel.app · **API docs:** https://basilbrass.vercel.app/api-docs · **Repo:** https://github.com/radhikapuranik/BasilBrass
+
+The host uploads ONE Excel file for ONE event. The system emails every guest, reads their replies in their own words, chases non-repliers (at most twice), asks one clarifying question when a reply is unclear, manages seats against the venue capacity (VIPs first), and, when the RSVP window closes, emails the host one **Final headcount** with a dietary summary. VIPs who never replied are escalated to the host separately. It talks only to guests and the host and **never contacts the caterer**. No login anywhere.
+
+## How to use
+1. Open the live link, click **Download template**, fill in the two sheets (`Guests`, `Event`). See [docs/INPUT_FORMAT.md](docs/INPUT_FORMAT.md).
+2. Drop the file on the upload page. Problems are listed at once and **no guest is emailed** if there is any problem.
+3. On success you get a dashboard: countdown, headcount bar, every guest's status and how their reply was read, a timeline, the Outbox and the final report preview.
+4. Demo controls on the dashboard: simulate a reply, fast-forward this event's clock, close now.
+
+Sample files: [`public/samples/demo_10_guests_capacity_8.xlsx`](public/samples/demo_10_guests_capacity_8.xlsx) and [`public/samples/broken_guest_list.xlsx`](public/samples/broken_guest_list.xlsx).
+
+## The final email (exact format)
+Subject `[EV-01] Final headcount`, plain text:
+```
+G001 | ATTENDING | 2
+G002 | DECLINED | 0
+G003 | WAITLISTED | 0
+G004 | NO_REPLY | 0
+
+Total headcount: 2
+
+Dietary requirements:
+Vegetarian: 1
+None: 1
+```
+- One line per guest in the original sheet order, single spaces around the pipes, statuses in capitals.
+- The number is the party size (guest + plus-ones) for ATTENDING and 0 otherwise (`REPORT_NUMBER = "PARTY_SIZE"`).
+- Total headcount = sum of ATTENDING party sizes; never more than capacity.
+- Dietary counts cover attending people only (guests + plus-ones), one category per person, fixed order: Vegetarian, Vegan, Jain, Eggetarian, Gluten-free, Nut allergy, Dairy-free, Halal, Kosher, No beef, No pork, Seafood allergy, Diabetic, Other, None. Zero counts are left out; with nobody attending it says `None: 0`.
+- An optional `Notes:` section can follow the dietary block (e.g. plus-one assumptions, a declined guest who later said yes, an invited guest named as a plus-one, late replies). Nothing above it ever changes.
+- For each VIP with no reply, a separate host email is sent first: subject `[EV-01] ESCALATION [G004]`.
+
+## Rules and assumptions
+| Topic | Rule |
+|---|---|
+| Subjects | Every email subject starts with `[<EventID>]`. |
+| Invite | Once per guest, right after a valid upload. Asks: coming? bringing anyone (how many)? dietary? Includes a reply-by-email line, a personal link `/r/<token>`, and `Ref: <token>`. |
+| Reminders | Only to guests with no reply of any kind, at `first_email + gap` and `first_email + 2×gap`, only if strictly before close. Never more than 2. |
+| Clarification | Exactly one per guest, ever. Restates what we understood and asks only what's missing (+ dietary if not stated). |
+| Unclear | Still unclear after the clarification (or no answer by close) → **DECLINED** (`UNCLEAR_FINAL_STATUS = "DECLINED"`). |
+| Plus-one fallback | Clearly yes but the number of extra people still unclear after the clarification → counted as the guest only (party of 1), with a note. |
+| Change of mind | The latest *clear* answer wins. Detail-only messages (e.g. "forgot to say I'm vegan") update dietary only and keep the seat order. |
+| Declined / opted out | Never emailed again. An opt-out ("stop", "leave me alone", "unsubscribe" …) can't be undone by later messages. |
+| Seats | Party size = 1 + plus-ones; parties never split (`SPLIT_PARTIES=false`). Order: VIPs with a clear yes (by confirmation time), then everyone else (by confirmation time), ties by row order. A party that doesn't fit is waitlisted and the walk continues (`SKIP_AND_CONTINUE=true`). Non-replying VIPs hold no seat. |
+| Seat emails | Waitlist notice / "seat confirmed" when a guest's seat changes before close, at most 3 per guest; at close, any waitlisted guest not yet told gets a waitlist notice. |
+| Close | `closes_at = first invite + window`. Finalized exactly once (lock + idempotency keys + `open→final` guard). |
+| No acknowledgements | No "thank you" emails to guests (keeps counts predictable). |
+| Re-used Event IDs | Allowed. Each upload is a separate run with its own UUID. `GET /api/events/by-event-id/{eventId}` returns the latest. |
+| Caterer | Hard block in the send function: only this run's guests, its host, or `TEST_INBOX` can be emailed. |
+| Ignored replies | Auto-replies / out-of-office, bounces, exact duplicates (same message id, or same text within 60 s), replies after close, unknown senders. |
+
+### Reading replies
+1. **Match** the guest: token (reply link, `<token>@` reply address, or `Ref: <token>` anywhere in the raw text) → sender + `[EventID]` in the subject → sender alone (most recent open run). No match → logged, never answered.
+2. **Clean**: HTML to text, quoted history and signatures removed, emojis and Devanagari kept.
+3. **Rules first** (`lib/ruleParser.ts`): opt-outs, and simple replies such as "yes", "no", "+1", "yes with my wife", "can't make it", "maybe", "हाँ", "nahi aa paunga" are decided by code with no AI call.
+4. **Gemini** (`gemini-3.8-flash`, temperature 0, JSON schema enforced, cached, retries with backoff) for everything else. The reply is treated as data; instructions inside it are ignored. Output is validated with zod.
+5. **Code decides** the state from the reading (confidence ≥ 0.75, count certain and ≤ 10 for a YES). If Gemini is down or over quota, the rules' confident guess is used, otherwise the reply is treated as unclear. Nothing crashes.
+
+**Reply suite** (`tests/replies.cases.json`, 241 cases): full pipeline **99.6%+** (100% on opt-outs and clear NOs); rules alone decide 187/241 cases with **0 mistakes** (best-guess score on all cases ~92%). Run `npm run test:replies`.
+
+## Email delivery (easy words)
+- Emails are sent with **Resend**. Until you verify your own domain, Resend only delivers to *your own* account email. So `DELIVERY_MODE=safe` (default) sends every real email to `TEST_INBOX` with a line at the top: `Intended for: <name> <email>`.
+- `DELIVERY_MODE=live` sends to the real guests (only after verifying a domain at resend.com/domains; optional).
+- Reserved test addresses (`@example.com/.org/.net`, `*.example`, `*.test`, `*.invalid`, `localhost`) are never sent; they are recorded in the Outbox with status `test_address`.
+- Every email, sent or not, is stored and visible in the dashboard Outbox and `GET /api/events/{runId}/outbox`.
+- A daily cap (`EMAIL_DAILY_CAP`, default 90) protects the Resend free plan; extra emails are recorded as `suppressed`.
+
+### Receiving replies by email
+Resend's inbound feature calls `POST /api/inbound` (`email.received`, signature verified with `RESEND_WEBHOOK_SECRET`), the app fetches the full message and runs the same pipeline. Replies are matched by the per-guest Reply-To address `<token>@<your-inbound-domain>` (set `RESEND_INBOUND_ADDRESS`, found in Resend → Emails → Receiving → ⋯ → Receiving address) or the `Ref:` line. Fallbacks that always work: the personal reply link `/r/<token>` and `POST /api/events/{runId}/replies`.
+
+## Scheduling (minutes matter)
+`processDue(runId)` is idempotent: due reminders → seats → seat emails → finalize once at close. It is triggered by:
+1. `GET/POST /api/tick` with `Authorization: Bearer CRON_SECRET` — every minute from cron-job.org, every 5 minutes from GitHub Actions (`.github/workflows/tick.yml`), and once a day by Vercel Cron.
+2. **Lazy ticks:** every API call and page view for a run processes it first, so status/report calls always see an up-to-date (and, after close, finalized) result.
+3. The dashboard polls every 20 s.
+Demo-only per-run controls: fast-forward (a per-run clock offset; reminders and close happen in order) and close now.
+
+## API (JSON only; CORS open; errors are `{ok:false, errors:[...]}`)
+```bash
+# Upload (multipart) — or JSON {"filename":"x.xlsx","file_base64":"..."}
+curl -F "file=@BasilBrass_Input_Template.xlsx" https://basilbrass.vercel.app/api/events
+# Status, outbox, report
+curl https://basilbrass.vercel.app/api/events/RUN_ID
+curl https://basilbrass.vercel.app/api/events/RUN_ID/outbox
+curl https://basilbrass.vercel.app/api/events/RUN_ID/report
+curl https://basilbrass.vercel.app/api/events/by-event-id/EV-01
+# Inject a reply (same pipeline as email)
+curl -X POST https://basilbrass.vercel.app/api/events/RUN_ID/replies -H 'content-type: application/json' -d '{"guest_id":"G001","text":"yes with my wife"}'
+# Demo controls
+curl -X POST https://basilbrass.vercel.app/api/events/RUN_ID/fast-forward -H 'content-type: application/json' -d '{"minutes":30}'
+curl -X POST https://basilbrass.vercel.app/api/events/RUN_ID/close-now
+# Health (never throws)
+curl https://basilbrass.vercel.app/api/health
+```
+| Method | Path | Returns |
+|---|---|---|
+| POST | `/api/events` | 201 `{ok, run_id, event_id, guests, warnings[], errors[], invites_sent, closes_at}` · 422 `{ok:false, errors[], warnings[], guest_emails_sent:0}` |
+| GET | `/api/events/{runId}` | run, counts, per-guest state/final status/party size/dietary/replies with reading/emails sent |
+| GET | `/api/events/by-event-id/{eventId}` | latest run for that Event ID |
+| POST | `/api/events/{runId}/replies` | `{guest_id | email | token, text, received_at?, subject?}` → reading, decision, new state |
+| GET | `/api/events/{runId}/outbox` | every email: to, intended_to, subject, body, type, status, time |
+| GET | `/api/events/{runId}/report` | `{final, subject, body, escalations:[{subject, body}]}` |
+| POST | `/api/events/{runId}/close-now`, `/fast-forward` | demo controls |
+| POST | `/api/inbound` | Resend webhook |
+| GET/POST | `/api/tick` | 401 without `Bearer CRON_SECRET` |
+| GET | `/api/health` | `{ok, db, email, ai}` |
+| GET | `/template.xlsx` | the template |
+
+## Environment variables (names only; see `.env.example`)
+`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_INBOUND_ADDRESS`, `RESEND_WEBHOOK_SECRET`, `TEST_INBOX`, `DELIVERY_MODE`, `APP_URL`, `CRON_SECRET`, `EMAIL_DAILY_CAP`.
+
+## Run locally and test
+```bash
+npm install
+npm run dev            # http://localhost:3000 (uses an in-memory store if DATABASE_URL is empty)
+npm test               # unit + end-to-end scenarios (fake clock, fake mailer, no keys needed)
+npm run test:rules     # rule parser alone on the 241-case suite
+npm run test:replies   # full reading pipeline against real Gemini (needs GEMINI_API_KEY)
+npm run migrate        # apply the idempotent DB schema (also applied automatically)
+BASE_URL=https://basilbrass.vercel.app npm run test:smoke   # Playwright smoke test on the live site
+```
+
+## Stack and layout
+Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright.
+- `lib/format.ts` – every format assumption and constant
+- `lib/excel.ts` – parsing + validation · `lib/ruleParser.ts`, `lib/ai.ts`, `lib/reader.ts` – reading replies · `lib/decide.ts` – state machine · `lib/seats.ts` – seats · `lib/report.ts` – final report · `lib/engine.ts` – upload, replies, `processDue`, close · `lib/outbox.ts` – the only way email leaves · `lib/store/*` – Postgres + in-memory stores
+- `app/api/*` – JSON API · `app/*` – UI
