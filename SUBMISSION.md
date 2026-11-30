@@ -16,4 +16,4 @@
 - [ ] Vercel production commit = GitHub `main` latest commit (Vercel dashboard → Deployments → the Production deployment shows the commit hash).
 - [ ] Uploaded the template on the live site; saw the dashboard; Close now → Final report shows `G001 | …`.
 - [ ] Demo video uploaded and set to **"Anyone with the link can view"**; link pasted above and opened in incognito.
-- [ ] cron-job.org job is active (every minute) and the GitHub Actions `tick` workflow has secrets `APP_URL` and `CRON_SECRET`.
+- [x] cron-job.org job "Basil & Brass tick" is active (every minute, POST, history shows 200) — the main scheduler. Backups: lazy ticks on every API call, GitHub Actions `tick` workflow (secrets `APP_URL`, `CRON_SECRET` set).

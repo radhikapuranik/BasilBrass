@@ -72,10 +72,11 @@ None: 1
 Resend's inbound feature calls `POST /api/inbound` (`email.received`, signature verified with `RESEND_WEBHOOK_SECRET`), the app fetches the full message and runs the same pipeline. Replies are matched by the per-guest Reply-To address `<token>@<your-inbound-domain>` (set `RESEND_INBOUND_ADDRESS`, found in Resend → Emails → Receiving → ⋯ → Receiving address) or the `Ref:` line. Fallbacks that always work: the personal reply link `/r/<token>` and `POST /api/events/{runId}/replies`.
 
 ## Scheduling (minutes matter)
-`processDue(runId)` is idempotent: due reminders → seats → seat emails → finalize once at close. It is triggered by:
-1. `GET/POST /api/tick` with `Authorization: Bearer CRON_SECRET` — every minute from cron-job.org, every 5 minutes from GitHub Actions (`.github/workflows/tick.yml`), and once a day by Vercel Cron.
-2. **Lazy ticks:** every API call and page view for a run processes it first, so status/report calls always see an up-to-date (and, after close, finalized) result.
-3. The dashboard polls every 20 s.
+`processDue(runId)` is idempotent: due reminders → seats → seat emails → finalize once at close. Reminders are only sent *before* the close, so something must wake the app every minute:
+1. **Main: cron-job.org, every minute.** Job "Basil & Brass tick" calls `POST /api/tick?source=cron-job-org` with `Authorization: Bearer CRON_SECRET`. Reminders and the close go out within about a minute of their due time, even when nobody is using the app.
+2. **Backup: lazy ticks.** Every API call and page view for a run (status, report, outbox, replies, dashboard) processes that run first. Reads wait up to 25 s if another request is closing the run, so a status or report call after the close always returns the finished, final result.
+3. **Backup: GitHub Actions** (`.github/workflows/tick.yml`, scheduled every 5 minutes, but in practice GitHub runs it only every few hours) and a daily Vercel Cron.
+The dashboard also polls every 20 s.
 Demo-only per-run controls: fast-forward (a per-run clock offset; reminders and close happen in order) and close now.
 
 ## API (JSON only; CORS open; errors are `{ok:false, errors:[...]}`)
@@ -110,7 +111,7 @@ curl https://basilbrass.vercel.app/api/health
 | GET | `/template.xlsx` | the template |
 
 ## Environment variables (names only; see `.env.example`)
-`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_INBOUND_ADDRESS`, `RESEND_WEBHOOK_SECRET`, `TEST_INBOX`, `DELIVERY_MODE`, `APP_URL`, `CRON_SECRET`, `EMAIL_DAILY_CAP`.
+`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_INBOUND_ADDRESS`, `RESEND_WEBHOOK_SECRET`, `TEST_INBOX`, `DELIVERY_MODE`, `APP_URL`, `CRON_SECRET`, `EMAIL_DAILY_CAP`. (`CRONJOB_API_KEY` is only used locally to create the cron-job.org job.)
 
 ## Run locally and test
 ```bash

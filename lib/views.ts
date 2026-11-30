@@ -4,6 +4,9 @@ import { finalStatusOf } from "./report";
 import { partySize } from "./seats";
 import type { EmailRecord, Guest, ReplyRecord, Run } from "./types";
 
+/** Reads wait this long for a run that another request is closing, so they return the finished result. */
+export const READ_WAIT_MS = 25_000;
+
 export function publicEmail(e: EmailRecord) {
   return {
     id: e.id,
@@ -62,7 +65,7 @@ function guestView(g: Guest, run: Run, appUrl: string, emails: EmailRecord[], re
 }
 
 export async function runView(deps: Deps, runId: string, opts: { tick?: boolean } = {}) {
-  if (opts.tick !== false) await processDue(deps, runId).catch(() => undefined);
+  if (opts.tick !== false) await processDue(deps, runId, READ_WAIT_MS).catch(() => undefined);
   const run = await deps.store.getRun(runId);
   if (!run) return null;
   const [guests, emails, replies] = await Promise.all([deps.store.getGuests(runId), deps.store.getEmails(runId), deps.store.getReplies(runId)]);
@@ -109,7 +112,7 @@ export async function runView(deps: Deps, runId: string, opts: { tick?: boolean 
 }
 
 export async function reportView(deps: Deps, runId: string) {
-  await processDue(deps, runId).catch(() => undefined);
+  await processDue(deps, runId, READ_WAIT_MS).catch(() => undefined);
   const run = await deps.store.getRun(runId);
   if (!run) return null;
   const [guests, emails] = await Promise.all([deps.store.getGuests(runId), deps.store.getEmails(runId)]);
