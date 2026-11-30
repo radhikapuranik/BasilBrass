@@ -1,46 +1,54 @@
 # Demo video script (3–4 minutes)
 
-Before recording: have `public/samples/demo_10_guests_capacity_8.xlsx` and `public/samples/broken_guest_list.xlsx` on your desktop (download them from the repo), and your email inbox open in another tab.
+**Before recording**
+- Download `demo_10_guests_capacity_8.xlsx` and `broken_guest_list.xlsx` from the live site (`/samples/…`) or the repo, and put them on your desktop.
+- Open a **private window** at 1440 px wide or more. Light mode looks best on video.
+- Speak slowly. Each block below says what to click (**bold**) and what to say (*italics*).
 
 ---
 
-**1. Open the live link (0:00–0:20)**
-Open https://basilbrass.vercel.app in a private window.
-Say: "This is the Basil & Brass RSVP Desk. There's no login. The host uploads one Excel file for one event and gets a reliable headcount back. Nobody has to chase guests."
+**1. The story in one screen (0:00–0:30)**
+Open https://basilbrass.vercel.app. The four steps draw in by themselves.
+*"This is the Basil & Brass RSVP Desk. There's no login. The host uploads one guest list, and gets a headcount they can trust. It works in four steps: upload the Excel, we email every guest, guests reply in their own words and we chase the quiet ones, and the host gets one Final headcount email."*
+Point at the strip under the header: *"This strip always tells you where you are and what happens next. Right now: nothing has been sent yet."*
 
-**2. Upload (0:20–0:45)**
-Click **Download template** to show it exists. Then drop `demo_10_guests_capacity_8.xlsx`.
-Say: "This event has 10 guests but only 8 seats, and two VIPs. The file is checked, and every guest gets one invitation."
-Point at the green box: invites sent, closing time. Click **Open the event dashboard**.
+**2. The 30-second tour (0:30–0:50)**
+Click **How this works**. Click **Next** through two or three steps, then **Got it**.
+*"First-time visitors get this short tour. It's remembered, and you can reopen it any time."*
+Hover over the dotted words "RSVP window" and "plus-ones" lower on the page: *"Every term explains itself."*
 
-**3. Invites in the Outbox (0:45–1:00)**
-Click the **Outbox** tab, open one invite.
-Say: "Every subject starts with the event ID. The invite asks three things: are you coming, are you bringing anyone, any dietary needs. It has a personal reply link too."
+**3. A bad file first (0:50–1:15)**
+Drop **broken_guest_list.xlsx** on the upload zone.
+*"If the file has problems, every problem gets its own card: which row, which guest, and how to fix it. And this line is the important one: nothing was sent to any guest."*
+Point at **Download the template**.
 
-**4. Simulate replies (1:00–2:00)**
-Click **Demo controls**. For each, pick the guest, click the example button (or type), then **Send this reply**:
-- G002 Rohan: "yes with my wife" → "Clear yes, party of 2."
-- G003 Priya: "maybe, let me check" → "one clarification sent."
-- G004 Arjun: "yess +1" (typo) → "Clear yes, party of 2."
-- G005 Ananya: "leave me alone" → "Opted out, never emailed again."
-- G006 Vikram: "Coming with my husband and two kids, all veg" → party of 4.
-- G007 Kavya: "yes +2" → party of 3 → doesn't fit → waitlisted.
-Say: "Simple replies are read by fixed rules. Anything fuzzy goes to the AI, but the AI only describes the reply — the code decides."
-Click the **Guests** tab and show the "how we read it" column (AI vs rules, confidence, reason).
+**4. Upload the real list (1:15–1:35)**
+Drop **demo_10_guests_capacity_8.xlsx**. The check mark draws in.
+*"Ten guests, but only eight seats, and two VIPs. The invitations are already on their way."* Click **Open the event dashboard**.
 
-**5. Clarification and waitlist (2:00–2:30)**
-Open **Outbox**: show "[EV-DEMO] Quick check about Winter Client Dinner" to Priya and "[EV-DEMO] You're on the waitlist…" to Kavya.
-Say: "Unclear replies get exactly one clarifying email. If it's still unclear, the guest counts as not attending. When the venue is full, the guest is told clearly they're on the waitlist. The headcount never goes over capacity."
+**5. The dashboard (1:35–2:05)**
+*"At the top is the event's journey, in Indian time: uploaded, invites sent, reminder one, reminder two, window closes, final headcount. Next to it is a live countdown."*
+Point at the ring: *"This ring is the headcount out of 8 seats. VIP seats are in brass. It can never go over capacity."*
+Point at the counts: *"Attending, waitlisted, declined, no reply, and waiting for clarification."*
+Click **Outbox**, open the first invite: *"Every email is here. The subject starts with the event ID."*
 
-**6. Close now (2:30–3:05)**
-In **Demo controls**, click **Close RSVP now and send the final report**. Open **Final report**.
-Say: "At the close, each VIP who never replied is escalated to the host in a separate email — here Neha, G001 — and then the host gets one Final headcount email: one line per guest, the total including plus-ones, and the dietary counts."
-Show the Outbox: ESCALATION first, then Final headcount. If you used a real email address, show it in your inbox too.
+**6. Simulate replies (2:05–2:50)**
+Click the **Demo** tab. *"These demo buttons use exactly the same pipeline as a real email reply."* For each line: pick the guest, click the example chip (or type the text), then click **Send this reply**. Read the toast out loud:
+- G002 Rohan: "yes with my wife" → *"Coming, bringing 1."*
+- G003 Priya: "maybe, let me check" → *"Not sure yet: she gets exactly one clarifying email."*
+- G004 Arjun: "yess +1" (with the typo) → *"Coming, bringing 1."*
+- G005 Ananya: "leave me alone" → *"Opted out. She will never be emailed again."*
+- G006 Vikram: "Coming with my husband and two kids, all veg" → *"A party of 4."*
+- G007 Kavya: "yes +2" → *"A party of 3 doesn't fit, so she's waitlisted and told clearly."*
 
-**7. Broken file (3:05–3:30)**
-Go back to **Upload** and drop `broken_guest_list.xlsx`.
-Say: "If the file has problems, every problem is listed at once — row number and guest ID — and no guest is emailed. The host gets one email listing the problems."
+Click **Guests**, then click **"We understood: …"** under Vikram's reply:
+*"Here is the AI's reading: what it understood, how sure it was, and why. The AI only describes the reply. The code decides the seats and the emails."*
 
-**8. Wrap up (3:30–3:50)**
-Show the GitHub repo page.
-Say: "The full code is public on GitHub, and Vercel deploys straight from this repo, so the live site runs the same code. The system only ever talks to guests and the host — it never contacts the caterer."
+**7. Close and the final report (2:50–3:25)**
+Click **Demo**, then **Close RSVP now and send the final report**. Read the toast. Click **Final report**.
+*"At the close, each VIP who never replied (here Neha, G001) is escalated to the host in a separate email. Then the host gets one Final headcount: one line per guest, the total including plus-ones, and the dietary counts. You can copy it or download it as a text file."*
+Point at the journey: every step is now ticked.
+
+**8. Wrap up (3:25–3:50)**
+Click **How it works** in the header and scroll a little. *"Every rule is written in plain words here."*
+Then show the GitHub repo page. *"The code is public, and Vercel deploys straight from this repo. A cron job wakes the app every minute, so reminders and the close happen on time even when nobody is watching. And the system only ever talks to guests and the host. It never contacts the caterer."*

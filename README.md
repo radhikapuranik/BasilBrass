@@ -4,11 +4,29 @@
 
 The host uploads ONE Excel file for ONE event. The system emails every guest, reads their replies in their own words, chases non-repliers (at most twice), asks one clarifying question when a reply is unclear, manages seats against the venue capacity (VIPs first), and, when the RSVP window closes, emails the host one **Final headcount** with a dietary summary. VIPs who never replied are escalated to the host separately. It talks only to guests and the host and **never contacts the caterer**. No login anywhere.
 
-## How to use
-1. Open the live link, click **Download template**, fill in the two sheets (`Guests`, `Event`). See [docs/INPUT_FORMAT.md](docs/INPUT_FORMAT.md).
-2. Drop the file on the upload page. Problems are listed at once and **no guest is emailed** if there is any problem.
-3. On success you get a dashboard: countdown, headcount bar, every guest's status and how their reply was read, a timeline, the Outbox and the final report preview.
-4. Demo controls on the dashboard: simulate a reply, fast-forward this event's clock, close now.
+![Event dashboard](docs/screenshots/event-guests-1440-light.jpg)
+
+## How it works (in four steps)
+1. **Upload the Excel.** Open the live link, click **Download the template**, fill in the two sheets (`Guests`, `Event`) and drop the file on the upload page. See [docs/INPUT_FORMAT.md](docs/INPUT_FORMAT.md). If anything is wrong, every problem is listed at once (one card per problem, with how to fix it) and **nothing is sent to any guest**.
+2. **We email every guest.** One invitation each: coming? bringing anyone? dietary needs? Each guest also gets a personal reply link.
+3. **Guests reply in their own words.** The AI reads each reply and the code decides. Silent guests get at most two reminders; unclear replies get one clarifying question.
+4. **You get one Final headcount** when the RSVP window closes, plus a separate ESCALATION email for each VIP who never replied.
+
+The full rules, in plain words, are at [/how-it-works](https://basilbrass.vercel.app/how-it-works). A 5-step guided tour opens on the first visit and can be reopened from **How this works**.
+
+**The event dashboard** shows:
+- a journey stepper: Uploaded → Invites sent → Reminder 1 → Reminder 2 → Window closes → Final headcount sent, with IST times and a live countdown
+- a capacity ring (VIP seats marked) and counts by status
+- every guest, with an expandable **"We understood: …"** reading, a confidence chip and the reason
+- an activity timeline and the outbox
+- the Final headcount as a printed ticket you can copy or download as .txt
+- **Demo** controls: simulate a reply, fast-forward this event's clock, close now
+
+| Phone: guest reply page | Phone: home | Dark mode |
+|---|---|---|
+| ![Reply page on a phone](docs/screenshots/reply-360-light.jpg) | ![Home on a phone](docs/screenshots/home-360-light.jpg) | ![Dashboard in dark mode](docs/screenshots/event-guests-1440-dark.jpg) |
+
+Design notes (concept, colour tokens, motion rules): [docs/DESIGN.md](docs/DESIGN.md).
 
 Sample files: [`public/samples/demo_10_guests_capacity_8.xlsx`](public/samples/demo_10_guests_capacity_8.xlsx) and [`public/samples/broken_guest_list.xlsx`](public/samples/broken_guest_list.xlsx).
 
@@ -117,15 +135,16 @@ curl https://basilbrass.vercel.app/api/health
 ```bash
 npm install
 npm run dev            # http://localhost:3000 (uses an in-memory store if DATABASE_URL is empty)
-npm test               # unit + end-to-end scenarios (fake clock, fake mailer, no keys needed)
+npm test               # unit + end-to-end scenarios + frozen API/report contract + UI helpers (no keys needed)
 npm run test:rules     # rule parser alone on the 241-case suite
 npm run test:replies   # full reading pipeline against real Gemini (needs GEMINI_API_KEY)
 npm run migrate        # apply the idempotent DB schema (also applied automatically)
-BASE_URL=https://basilbrass.vercel.app npm run test:smoke   # Playwright smoke test on the live site
+BASE_URL=https://basilbrass.vercel.app npm run test:smoke   # Playwright UI tests on the live site
+BASE_URL=http://localhost:3000 npx tsx scripts/screenshots.ts  # design QA screenshots (360/768/1440, light/dark)
 ```
 
 ## Stack and layout
-Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright.
+Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright · GSAP (lazy-loaded) · self-hosted fonts (Fraunces, Inter, JetBrains Mono).
 - `lib/format.ts` – every format assumption and constant
 - `lib/excel.ts` – parsing + validation · `lib/ruleParser.ts`, `lib/ai.ts`, `lib/reader.ts` – reading replies · `lib/decide.ts` – state machine · `lib/seats.ts` – seats · `lib/report.ts` – final report · `lib/engine.ts` – upload, replies, `processDue`, close · `lib/outbox.ts` – the only way email leaves · `lib/store/*` – Postgres + in-memory stores
-- `app/api/*` – JSON API · `app/*` – UI
+- `app/api/*` – JSON API (frozen; guarded by `tests/contract.test.ts`) · `app/*` + `components/*` – UI (see [docs/DESIGN.md](docs/DESIGN.md))

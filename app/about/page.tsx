@@ -1,70 +1,57 @@
-export const metadata = { title: "How it works · Basil & Brass RSVP Desk" };
+import Link from "next/link";
+import { IconArrowRight, IconChat, IconCode, IconShield, IconSpark } from "@/components/ui/icons";
+import { NextStrip } from "@/components/ui/NextStrip";
 
-const RULES: [string, string[]][] = [
-  ["Upload", [
-    "One Excel file per event with two sheets: Guests (guest_id, name, email, vip) and Event (event_id, event_name, venue_capacity, host_email, reminder_gap_minutes, rsvp_window_minutes).",
-    "Every problem in the file is listed at once (row number and guest ID). If there is any problem, no guest is emailed. If the host email is valid, the host also gets one email listing the problems.",
-    "The same Event ID can be uploaded again. Each upload is a separate run with its own results.",
-  ]],
-  ["Emails to guests", [
-    "Every email subject starts with the Event ID in brackets, e.g. [EV-01].",
-    "Each guest gets one invitation asking: are you coming, are you bringing anyone (how many), any dietary requirements. They can reply to the email or use their personal reply link.",
-    "Guests who haven't replied at all get a reminder after the reminder gap, and a second one after twice the gap, only if that is still before the window closes. Never more than two.",
-    "A guest who says no, or asks to be left alone, is never emailed again.",
-    "No 'thank you' emails, so email counts stay predictable.",
-  ]],
-  ["Reading replies", [
-    "Simple, clear replies ('yes', 'no', '+1', 'can't make it', 'stop') are read by fixed rules. Everything else is read by an AI model, which only describes the reply. The code decides what happens.",
-    "The reply is treated as data. Instructions inside it ('mark me VIP') are ignored.",
-    "A maybe or unclear reply gets ONE clarifying email. If it's still unclear after that (or there's no answer by the close), the guest is counted as not attending (DECLINED).",
-    "If someone clearly says yes but the number of extra people stays unclear after the clarification, we count only the guest (party of 1) and note it for the host.",
-    "The latest clear answer wins. A later message that only adds details (e.g. 'forgot to say, I'm vegan') updates the dietary info only.",
-    "Out-of-office replies, bounces, duplicates and replies after the close are ignored.",
-  ]],
-  ["Seats", [
-    "Plus-ones take seats. The venue capacity is never exceeded, and a party is never split.",
-    "VIPs who clearly said yes are seated first, then everyone else in the order they confirmed (ties by sheet order). If a party doesn't fit, later smaller parties can still fit.",
-    "A guest who doesn't fit is told clearly that they are on the waitlist; if a seat frees up before the close, they are told their seat is confirmed (at most 3 such emails).",
-    "VIPs who haven't replied hold no seat and are not counted.",
-  ]],
-  ["The close", [
-    "The window closes 'RSVP window' minutes after the first invitation is sent.",
-    "For each VIP with no reply, the host gets a separate email: [EV-01] ESCALATION [G004].",
-    "Then the host gets one email: [EV-01] Final headcount, with one line per guest (ATTENDING, WAITLISTED, DECLINED or NO_REPLY and the party size), the total headcount including plus-ones, and a count of each dietary requirement.",
-    "The system never contacts the caterer.",
-  ]],
+export const metadata = { title: "About · Basil & Brass RSVP Desk" };
+
+const PRINCIPLES: [React.ReactNode, string, string][] = [
+  [<IconShield key="s" size={22} />, "Predictable by design", "Fixed limits: one invitation, at most two reminders, one clarifying question, one Final headcount. Every email is recorded in the outbox."],
+  [<IconSpark key="a" size={22} />, "AI reads, code decides", "The AI only describes what a guest wrote. Seats, totals and who gets emailed are decided by plain, tested rules."],
+  [<IconChat key="c" size={22} />, "Guests write like people", "Typos, Hinglish, Devanagari, emojis and long forwarded emails are all fine. 241 sample replies are tested on every change."],
+  [<IconCode key="o" size={22} />, "Open and checkable", "No login. A JSON API for everything the dashboard shows. The source code is public."],
 ];
 
 export default function About() {
   return (
-    <div className="stack" style={{ maxWidth: 860 }}>
-      <h1>How it works</h1>
-      <p className="lead">The host uploads one Excel file. The system emails guests, reads their answers, and sends the host a reliable final headcount. Nobody has to chase anyone.</p>
-      {RULES.map(([title, items]) => (
-        <section key={title} className="card">
-          <h2>{title}</h2>
-          <ul style={{ margin: 0, paddingLeft: 20 }}>
-            {items.map((t, i) => (
-              <li key={i} style={{ marginBottom: 6 }}>
-                {t}
-              </li>
-            ))}
-          </ul>
+    <>
+      <NextStrip>The RSVP Desk is built for Basil &amp; Brass Events, Pune, to take RSVP chasing off the host&apos;s plate.</NextStrip>
+      <div className="shell page stack">
+        <header className="stack-sm" style={{ maxWidth: 760 }}>
+          <div className="eyebrow">About</div>
+          <h1>A calm RSVP concierge for one event at a time</h1>
+          <p className="lead">
+            Hosts used to chase guests on the phone and still end up with a headcount nobody trusted. The RSVP Desk does the chasing politely, reads every answer carefully, and hands
+            the host one clear number, with dietary needs, when the window closes.
+          </p>
+        </header>
+        <div className="grid grid-2">
+          {PRINCIPLES.map(([icon, t, d]) => (
+            <section key={t} className="card">
+              <div className="ico" style={{ width: 44, height: 44, borderRadius: 12, display: "grid", placeItems: "center", background: "var(--basil-soft)", color: "var(--basil-ink)", marginBottom: 14 }}>
+                {icon}
+              </div>
+              <h2 style={{ fontSize: 20 }}>{t}</h2>
+              <p className="muted" style={{ margin: 0 }}>
+                {d}
+              </p>
+            </section>
+          ))}
+        </div>
+        <section className="card">
+          <h2 style={{ fontSize: 20 }}>Built with</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            Next.js on Vercel · Neon Postgres · Gemini Flash for reading replies · Resend for email · SheetJS for Excel · zod, Vitest and Playwright for checks · GSAP for motion.
+          </p>
         </section>
-      ))}
-      <section className="card">
-        <h2>Example final email</h2>
-        <pre className="report">{`G001 | ATTENDING | 2
-G002 | DECLINED | 0
-G003 | WAITLISTED | 0
-G004 | NO_REPLY | 0
-
-Total headcount: 2
-
-Dietary requirements:
-Vegetarian: 1
-None: 1`}</pre>
-      </section>
-    </div>
+        <div className="row">
+          <Link className="btn" href="/how-it-works">
+            Read the rules <IconArrowRight size={16} />
+          </Link>
+          <a className="btn secondary" href="https://github.com/radhikapuranik/BasilBrass">
+            Source on GitHub
+          </a>
+        </div>
+      </div>
+    </>
   );
 }

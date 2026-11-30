@@ -11,8 +11,11 @@
 
 - Phase 7: scheduling hardened. A live 3-minute event left untouched showed reminders were skipped without a frequent tick (GitHub Actions really runs only every few hours), while the final report was still correct (10 parallel checks identical, one Final headcount). Fixes: cron-job.org job "Basil & Brass tick" created via its API (every minute, POST, Bearer CRON_SECRET) as the main scheduler; lazy ticks + GitHub Actions + daily Vercel Cron as backups; reads wait up to 25 s for an in-progress close. RESEND_INBOUND_ADDRESS set on Vercel.
 
+- Phase 8: live re-test with the template, untouched (only cron-job.org ticks): reminder 1 due min 15, sent 15.6; reminder 2 due min 30, sent 30.4; close due min 45, ESCALATION + Final headcount at 45.6; exactly 1 Final headcount; 10 parallel report checks identical.
+- Phase 9: UI/UX redesign (presentation only). New home story + tour, "what happens next" strip, event journey stepper, capacity ring, status donut, AI readings ("We understood: …"), friendly file errors, receipt-style report, /how-it-works, redesigned events list, reply page, API docs, 404/error pages, dark mode, GSAP motion (lazy, reduced-motion safe). API/logic frozen and proven by tests/contract.test.ts. See docs/DESIGN.md.
+
 ## Doing
-- Live re-test with the template (45-minute window, reminders due at minute 15 and 30) with nobody calling the app.
+- Nothing.
 
 ## Next (needs the user)
 - Record the demo video (docs/DEMO_SCRIPT.md) and add the link to SUBMISSION.md.
