@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { IconArrowRight, IconChat, IconCode, IconShield, IconSpark } from "@/components/ui/icons";
+import { LineReveal } from "@/components/ui/LineReveal";
 import { NextStrip } from "@/components/ui/NextStrip";
 
 export const metadata = { title: "About · Basil & Brass RSVP Desk" };
@@ -16,14 +17,14 @@ export default function About() {
     <>
       <NextStrip>The RSVP Desk is built for Basil &amp; Brass Events, Pune, to take RSVP chasing off the host&apos;s plate.</NextStrip>
       <div className="shell page stack">
-        <header className="stack-sm" style={{ maxWidth: 760 }}>
+        <LineReveal className="stack-sm" style={{ maxWidth: 760 }}>
           <div className="eyebrow">About</div>
-          <h1>A calm RSVP concierge for one event at a time</h1>
-          <p className="lead">
+          <h1 data-reveal>A calm RSVP concierge for one event at a time</h1>
+          <p className="lead" data-reveal>
             Hosts used to chase guests on the phone and still end up with a headcount nobody trusted. The RSVP Desk does the chasing politely, reads every answer carefully, and hands
             the host one clear number, with dietary needs, when the window closes.
           </p>
-        </header>
+        </LineReveal>
         <div className="grid grid-2">
           {PRINCIPLES.map(([icon, t, d]) => (
             <section key={t} className="card">

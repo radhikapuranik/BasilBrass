@@ -2,11 +2,14 @@
 
 import { useRef } from "react";
 import { IconPlay } from "../ui/icons";
-import { revealChildren, useMotion } from "../ui/motion";
+import { revealChildren, revealLines, useMotion } from "../ui/motion";
 
 export function HomeHero() {
   const ref = useRef<HTMLElement>(null);
-  useMotion(ref, (lib, el) => revealChildren(lib, el, { y: 10, stagger: 0.07 }));
+  useMotion(ref, (lib, el) => {
+    revealLines(lib, el.querySelector("h1"), 0.05);
+    revealChildren(lib, el, { y: 10, stagger: 0.07, delay: 0.25 });
+  });
   return (
     <section className="hero" ref={ref} data-tour="hero" aria-labelledby="hero-title">
       <div className="eyebrow" data-reveal>

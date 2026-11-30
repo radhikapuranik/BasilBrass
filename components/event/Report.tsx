@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { IconCheck, IconCopy, IconDownload, IconStar } from "../ui/icons";
 import { istDateTime } from "../ui/logic";
+import { loadGsap, prefersReducedMotion } from "../ui/motion";
 import { Term } from "../ui/Term";
 import { toast } from "../ui/Toaster";
 
@@ -40,12 +41,26 @@ function download(name: string, text: string) {
 
 /** The Final headcount as a printed ticket. The text is shown exactly as sent (never animated or reformatted). */
 export function Report({ report }: { report: Any }) {
+  const ticket = useRef<HTMLDivElement>(null);
+  const final = !!report?.final;
+  // The receipt "prints" in once per event (per browser session) when the final report exists.
+  useEffect(() => {
+    if (!final || !ticket.current || prefersReducedMotion()) return;
+    const key = `bb-printed-${report.run_id}`;
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      return;
+    }
+    void loadGsap().then(({ gsap }) => gsap.fromTo(ticket.current, { clipPath: "inset(0 0 100% 0)", y: -14 }, { clipPath: "inset(0 0 0% 0)", y: 0, duration: 0.8, ease: "power2.out", clearProps: "clipPath,transform" }));
+  }, [final, report?.run_id]);
   if (!report) return <div className="skeleton" style={{ height: 240 }} />;
   const full = `Subject: ${report.subject}\n\n${report.body}\n`;
   return (
     <div className="receipt-wrap">
       <div>
-        <div className="receipt" data-testid="final-report">
+        <div className="receipt" data-testid="final-report" ref={ticket}>
           <div className="receipt-top">
             <div>
               <div className="tiny muted">

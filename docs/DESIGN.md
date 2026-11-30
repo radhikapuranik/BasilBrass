@@ -1,46 +1,46 @@
-# Design: "a calm, elegant RSVP concierge"
+# Design v2: editorial, craft, calm
 
-Warm, trustworthy, Pune hospitality, not a generic SaaS dashboard. Ivory paper, basil green for "yes / done", brass for "attention / VIP", hairlines instead of heavy shadows. Every screen answers three questions in 10 seconds: **what is this, what do I do, what happens next.**
+The look is inspired by letterpress and packaging studios (see [REFERENCE_NOTES.md](REFERENCE_NOTES.md)). The app should feel like warm card stock: pressed headlines, raised paper tiles and dark recessed plates. It must still answer, in 10 seconds: **what is this, what do I do, what happens next.**
 
-## Principles
-1. **Explain everything.** The home page tells the whole story in four steps. A "what happens next" strip sits under the header on every page. Every term (RSVP window, reminder gap, plus-one, VIP, waitlist, escalation, clarification, no reply, headcount) has a keyboard-reachable tooltip (`components/ui/glossary.ts`). Every number says what it counts.
-2. **Make the AI's work visible.** Each reply shows the guest's words, then "We understood: Coming · bringing 1 · Vegetarian", a confidence chip, the reason, and what the code did.
-3. **Errors teach.** A bad file gives one card per problem ("Row 7 (G007) has no email." + how to fix it), a template button, and "Nothing was sent to any guest."
-4. **Presentation only.** The UI never changes the API, emails, report text or logic. `tests/contract.test.ts` hashes every `app/api` and `lib` file and snapshots a full fixture run (views, every email, the Final headcount and ESCALATION text). UI work must leave it green.
+**The rule for this version:** look and feel only. Every word, explanation, feature, page, route, API response, email and the report format are unchanged. Two automated checks prove it:
+- `tests/contract.test.ts` hashes every `app/api` and `lib` file and snapshots a full fixture run, including every email and the exact Final headcount and ESCALATION text.
+- The visible text of every static page was compared, character by character, with the previous live version: identical.
+
+## Material
+- **Paper:** a warm kraft base with a very light SVG grain over everything (2.8% opacity; inverted in dark mode).
+- **Pressed type:** display headings are uppercase, tight and debossed (a light lower edge and a dark upper edge, done with `text-shadow`).
+- **Raised tiles:** cards, buttons, chips and icons have a hairline highlight on the top-left, a soft drop shadow, and no heavy shadows. Pressing a button debosses it (inset shadow).
+- **Wells:** inputs, the upload zone and code blocks are recessed.
+- **Dark plates:** the footer and the home "What you receive" band are recessed dark panels. The receipt sits on the plate like a printed ticket.
+- **Dashed rules:** links and nav are dashed-underlined (solid on hover). Spec rows (event cards, event details, the guest table) use small uppercase labels with dashed dividers.
 
 ## Tokens (`app/globals.css`)
 | Token | Light | Dark |
 |---|---|---|
-| Background | `#FAF7F2` ivory | `#121310` |
-| Surface | `#FFFFFF` | `#1A1C18` |
-| Ink | `#1B1A17` | `#EDEAE3` |
-| Muted | `#6B665E` | `#A39E94` |
-| Hairline | `#E8E2D8` | `#2B2E28` |
-| Basil | `#2F5D46` | `#7FB89A` |
-| Brass | `#B8893B` (text: `#86621F`) | `#D8B06A` (text: `#E5C17E`) |
-| Highlight | `#F3E3B6` | `#4A3C1D` |
+| Paper (bg) | `#EADCC6` | `#1E1712` |
+| Surface (raised) | `#F2E8D8` | `#282019` |
+| Surface 2 (wells) | `#E2D0B6` | `#31271E` |
+| Ink | `#2B1F15` | `#F0E4D2` |
+| Muted | `#5C4938` | `#BEA98F` |
+| Basil (the one strong accent) | `#2F5D46` | `#8CC4A5` |
+| Brass (VIP, attention; text `#74511A`) | `#A9792E` | `#D9B26E` |
+| Ticket paper | `#FBF6EC` | `#2C231B` |
+| Plate | `#2B2118` | `#15100C` |
 
-Status chips always pair an **icon and a word**: Attending (basil ✓), Waitlisted (brass ⌛), Declined (red-brown ✕), No reply (grey …), Waiting for clarification (blue ?), Opted out (slate ⦸). All text/background pairs pass WCAG AA (≥ 4.5:1) in both modes.
+Status chips keep an **icon and a word**. All 39 text/background pairs (both modes and the plate) pass WCAG AA (≥ 4.5:1).
 
-Dark mode follows the system; the header toggle pins light or dark (saved in `localStorage`, wrapped in try/catch).
+**Type** (self-hosted via `@fontsource-variable`): Bricolage Grotesque for display (uppercase, weight 760, narrowed width), Hanken Grotesk for text, JetBrains Mono for IDs, subjects and the report.
 
-**Type** (self-hosted via `@fontsource-variable`, no CDN): Fraunces for headlines and big numbers, Inter for text, JetBrains Mono for IDs, subjects and the report. Tabular numbers everywhere a number changes.
+**Rhythm:** 8 px scale with large section gaps (112 px on desktop). Section pattern: eyebrow, big heading, one lead line, then content. 12-column grid from 1024 px, single column below. 16 px gutters on phones, no sideways scrolling.
 
-**Layout:** 12-column grid from 768 px, 8 px spacing scale, max width 1200 px, 16 px side gutter on phones. Mobile-first from 360 px: the guest table becomes stacked cards and tooltips become a bottom sheet. No page scrolls sideways (tested).
+## Motion (GSAP, lazy-loaded, `components/ui/motion.ts`)
+- Headlines slide up **line by line** out of a mask (GSAP SplitText). The split happens after the fonts load, and the text and aria-label stay the same. The split is removed when the animation ends.
+- The numbered steps reveal in sequence along a drawn connecting line. Cards and the dark band rise gently on scroll (ScrollTrigger).
+- Counts and the capacity ring count up when the data changes. Status chips settle into their new state. Outbox filtering glides (Flip).
+- The receipt **prints in** once per event (per browser session) when the final report exists.
+- Buttons lift on hover and press in (deboss) on click.
+- The dashboard uses less motion: no headline split, and no smooth scrolling. Lenis was not added; native scrolling is kept everywhere.
+- Everything runs inside `gsap.matchMedia()`. With reduced motion everything is static. Durations stay under 0.8 s with one easing family (`power3.out`), and only transforms and opacity are animated. Content is still shown if JS is slow (a CSS fallback after 1.6 s).
 
-## Signature elements
-Capacity ring (VIP seats in brass) · status donut + counts row · event journey stepper with live countdown · guest table with VIP badge, status chip, party size, dietary chips and the expandable AI reading · outbox styled as a mail list with type filters · the Final headcount as a printed ticket with Copy and Download .txt · drag-and-drop upload zone.
-
-## Motion rules (GSAP, `components/ui/motion.ts`)
-- GSAP is **lazy-loaded** per page (dynamic import), never on the first paint.
-- Everything runs inside `gsap.matchMedia()`. With `prefers-reduced-motion`, nothing animates and everything is fully readable.
-- One easing family (`power3.out`), durations under 0.8 s, transforms and opacity only (no layout shift).
-- Content never depends on JS: `[data-reveal]` items are hidden only when `<html>` has the `motion` class, and a CSS fallback reveals them after 1.6 s even if GSAP never loads.
-- Motion explains rather than decorates. The four-step story draws in with its connecting line. Capacity and counts count up when data changes. The active journey step pulses gently. New activity slides in. A status chip settles when a guest's status changes. Outbox filtering glides (Flip). The upload zone lifts on drag and draws a success check. The tour spotlight glides between elements. Buttons depress and ripple, and copy buttons turn into a check. Demo actions show a toast saying what happened.
-- **Never** animated: the report text, error messages, or table content while someone is reading it.
-
-## Tour
-Five steps on the home page (spotlight with a glide). It is skippable with Escape and works with the arrow keys. It is remembered in `localStorage` and can be reopened from "How this works". It never auto-opens for automated browsers (`navigator.webdriver`), and the spotlight never blocks clicks.
-
-## Accessibility
-Skip link. Visible brass focus rings. One `h1` per page. Real table markup with a caption. Tabs follow the ARIA tabs pattern (arrow keys, Home and End). `aria-live` on the next-step strip, toasts and upload results. Charts carry text labels (`role="img"` + `aria-label`). Tooltips work on hover, focus and tap.
+## Kept from v1
+The guided tour, the "what happens next" strip, the journey stepper with live countdown, glossary tooltips, self-explaining numbers, visible AI readings with confidence, teaching error cards, guiding empty states, the receipt with Copy and Download .txt, and full keyboard and screen-reader support.

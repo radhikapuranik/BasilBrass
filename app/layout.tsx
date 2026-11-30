@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/inter";
-import "@fontsource-variable/fraunces";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { Header } from "@/components/ui/Header";
@@ -15,8 +15,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#faf7f2" },
-    { media: "(prefers-color-scheme: dark)", color: "#121310" },
+    { media: "(prefers-color-scheme: light)", color: "#eadcc6" },
+    { media: "(prefers-color-scheme: dark)", color: "#1e1712" },
   ],
 };
 
@@ -35,7 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <Header />
         <main id="content">{children}</main>
-        <footer className="foot">
+        <footer className="foot plate">
           <div className="shell spread">
             <span>
               Basil &amp; Brass Events, Pune. The RSVP Desk only ever writes to your guests and to you. It never contacts the caterer.

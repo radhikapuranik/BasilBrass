@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { IconAlert, IconBan, IconBell, IconChair, IconChat, IconCheck, IconHelp, IconMail, IconReceipt, IconShield, IconSpark, IconStar, IconX } from "@/components/ui/icons";
+import { LineReveal } from "@/components/ui/LineReveal";
 import { NextStrip } from "@/components/ui/NextStrip";
 import { Term } from "@/components/ui/Term";
 
@@ -29,10 +30,10 @@ export default function HowItWorks() {
     <>
       <NextStrip>Every rule the RSVP Desk follows, in plain words. Nothing here is decided by AI: the AI only reads replies, the rules decide.</NextStrip>
       <div className="shell page">
-        <header className="stack-sm" style={{ maxWidth: 760 }}>
+        <LineReveal className="stack-sm" style={{ maxWidth: 760 }}>
           <div className="eyebrow">How it works</div>
-          <h1>The rules, in plain words</h1>
-          <p className="lead">
+          <h1 data-reveal>The rules, in plain words</h1>
+          <p className="lead" data-reveal>
             You upload one Excel file. We email every guest once, read what they write back, nudge the quiet ones, and send you one Final headcount when the{" "}
             <Term k="window">RSVP window</Term> closes. Here is exactly how.
           </p>
@@ -43,7 +44,7 @@ export default function HowItWorks() {
               </a>
             ))}
           </nav>
-        </header>
+        </LineReveal>
 
         <RevealOnScroll>
           <section id="emails" className="hiw-section" aria-labelledby="emails-h">

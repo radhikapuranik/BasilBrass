@@ -26,7 +26,7 @@ The full rules, in plain words, are at [/how-it-works](https://basilbrass.vercel
 |---|---|---|
 | ![Reply page on a phone](docs/screenshots/reply-360-light.jpg) | ![Home on a phone](docs/screenshots/home-360-light.jpg) | ![Dashboard in dark mode](docs/screenshots/event-guests-1440-dark.jpg) |
 
-Design notes (concept, colour tokens, motion rules): [docs/DESIGN.md](docs/DESIGN.md).
+Design notes (editorial "paper and press" look, colour tokens, motion rules): [docs/DESIGN.md](docs/DESIGN.md) · reference study: [docs/REFERENCE_NOTES.md](docs/REFERENCE_NOTES.md).
 
 Sample files: [`public/samples/demo_10_guests_capacity_8.xlsx`](public/samples/demo_10_guests_capacity_8.xlsx) and [`public/samples/broken_guest_list.xlsx`](public/samples/broken_guest_list.xlsx).
 
@@ -144,7 +144,7 @@ BASE_URL=http://localhost:3000 npx tsx scripts/screenshots.ts  # design QA scree
 ```
 
 ## Stack and layout
-Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright · GSAP (lazy-loaded) · self-hosted fonts (Fraunces, Inter, JetBrains Mono).
+Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright · GSAP (lazy-loaded) · self-hosted fonts (Bricolage Grotesque, Hanken Grotesk, JetBrains Mono).
 - `lib/format.ts` – every format assumption and constant
 - `lib/excel.ts` – parsing + validation · `lib/ruleParser.ts`, `lib/ai.ts`, `lib/reader.ts` – reading replies · `lib/decide.ts` – state machine · `lib/seats.ts` – seats · `lib/report.ts` – final report · `lib/engine.ts` – upload, replies, `processDue`, close · `lib/outbox.ts` – the only way email leaves · `lib/store/*` – Postgres + in-memory stores
 - `app/api/*` – JSON API (frozen; guarded by `tests/contract.test.ts`) · `app/*` + `components/*` – UI (see [docs/DESIGN.md](docs/DESIGN.md))

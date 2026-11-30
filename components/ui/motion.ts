@@ -11,14 +11,19 @@
 import { useEffect, useRef, type DependencyList, type RefObject } from "react";
 
 type Gsap = typeof import("gsap").gsap;
-let gsapPromise: Promise<{ gsap: Gsap; ScrollTrigger: typeof import("gsap/ScrollTrigger").ScrollTrigger; Flip: typeof import("gsap/Flip").Flip }> | null = null;
+let gsapPromise: Promise<{
+  gsap: Gsap;
+  ScrollTrigger: typeof import("gsap/ScrollTrigger").ScrollTrigger;
+  Flip: typeof import("gsap/Flip").Flip;
+  SplitText: typeof import("gsap/SplitText").SplitText;
+}> | null = null;
 
 export function loadGsap() {
   if (!gsapPromise) {
-    gsapPromise = Promise.all([import("gsap"), import("gsap/ScrollTrigger"), import("gsap/Flip")]).then(([g, st, fl]) => {
-      g.gsap.registerPlugin(st.ScrollTrigger, fl.Flip);
+    gsapPromise = Promise.all([import("gsap"), import("gsap/ScrollTrigger"), import("gsap/Flip"), import("gsap/SplitText")]).then(([g, st, fl, sp]) => {
+      g.gsap.registerPlugin(st.ScrollTrigger, fl.Flip, sp.SplitText);
       g.gsap.defaults({ ease: "power3.out", duration: 0.6 });
-      return { gsap: g.gsap, ScrollTrigger: st.ScrollTrigger, Flip: fl.Flip };
+      return { gsap: g.gsap, ScrollTrigger: st.ScrollTrigger, Flip: fl.Flip, SplitText: sp.SplitText };
     });
   }
   return gsapPromise;
@@ -80,4 +85,20 @@ export function countTo(lib: Lib, node: HTMLElement | null, to: number, from: nu
   if (!node || from === to) return;
   const o = { v: from };
   lib.gsap.to(o, { v: to, duration: 0.7, onUpdate: () => { node.textContent = String(Math.round(o.v)); }, onComplete: () => { node.textContent = String(to); } });
+}
+
+/**
+ * Headline reveal: split the heading into lines (text unchanged; SplitText keeps an aria-label)
+ * and slide each line up out of a mask. Runs once; reverts the split afterwards.
+ */
+export function revealLines(lib: Lib, heading: HTMLElement | null, delay = 0) {
+  if (!heading) return;
+  const go = () => {
+    heading.classList.add("revealed");
+    const split = lib.SplitText.create(heading, { type: "lines", mask: "lines", linesClass: "split-line", aria: "auto" });
+    lib.gsap.from(split.lines, { yPercent: 105, duration: 0.75, stagger: 0.09, delay, ease: "power3.out", onComplete: () => split.revert() });
+  };
+  // Split after web fonts load so line breaks are final (no layout shift).
+  if (document.fonts?.status === "loaded") go();
+  else void document.fonts.ready.then(go);
 }

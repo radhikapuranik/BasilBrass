@@ -14,6 +14,8 @@
 - Phase 8: live re-test with the template, untouched (only cron-job.org ticks): reminder 1 due min 15, sent 15.6; reminder 2 due min 30, sent 30.4; close due min 45, ESCALATION + Final headcount at 45.6; exactly 1 Final headcount; 10 parallel report checks identical.
 - Phase 9: UI/UX redesign (presentation only). New home story + tour, "what happens next" strip, event journey stepper, capacity ring, status donut, AI readings ("We understood: …"), friendly file errors, receipt-style report, /how-it-works, redesigned events list, reply page, API docs, 404/error pages, dark mode, GSAP motion (lazy, reduced-motion safe). API/logic frozen and proven by tests/contract.test.ts. See docs/DESIGN.md.
 
+- Phase 10: UI v2, editorial look inspired by relevovinco.com (paper grain, pressed uppercase headlines, raised tiles, dark plates, dashed spec rows, line-by-line headline reveal, receipt print-in). Look and feel only: page text compared with the previous version, identical; API/lib unchanged (contract test).
+
 ## Doing
 - Nothing.
 

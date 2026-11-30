@@ -2,13 +2,13 @@
 
 **Before recording**
 - Download `demo_10_guests_capacity_8.xlsx` and `broken_guest_list.xlsx` from the live site (`/samples/…`) or the repo, and put them on your desktop.
-- Open a **private window** at 1440 px wide or more. Light mode looks best on video.
+- Open a **private window** at 1440 px wide or more. Light mode (warm paper) looks best on video; the moon button switches to dark.
 - Speak slowly. Each block below says what to click (**bold**) and what to say (*italics*).
 
 ---
 
 **1. The story in one screen (0:00–0:30)**
-Open https://basilbrass.vercel.app. The four steps draw in by themselves.
+Open https://basilbrass.vercel.app. The headline slides up line by line, then the four numbered steps draw in.
 *"This is the Basil & Brass RSVP Desk. There's no login. The host uploads one guest list, and gets a headcount they can trust. It works in four steps: upload the Excel, we email every guest, guests reply in their own words and we chase the quiet ones, and the host gets one Final headcount email."*
 Point at the strip under the header: *"This strip always tells you where you are and what happens next. Right now: nothing has been sent yet."*
 
@@ -45,7 +45,7 @@ Click **Guests**, then click **"We understood: …"** under Vikram's reply:
 *"Here is the AI's reading: what it understood, how sure it was, and why. The AI only describes the reply. The code decides the seats and the emails."*
 
 **7. Close and the final report (2:50–3:25)**
-Click **Demo**, then **Close RSVP now and send the final report**. Read the toast. Click **Final report**.
+Click **Demo**, then **Close RSVP now and send the final report**. Read the toast. Click **Final report**: the receipt prints in.
 *"At the close, each VIP who never replied (here Neha, G001) is escalated to the host in a separate email. Then the host gets one Final headcount: one line per guest, the total including plus-ones, and the dietary counts. You can copy it or download it as a text file."*
 Point at the journey: every step is now ticked.
 

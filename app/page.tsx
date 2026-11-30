@@ -3,6 +3,7 @@ import { HomeHero } from "@/components/home/HomeHero";
 import { Story } from "@/components/home/Story";
 import { Tour } from "@/components/home/Tour";
 import { UploadPanel } from "@/components/UploadPanel";
+import { RevealOnScroll } from "@/components/ui/RevealOnScroll";
 import { IconArrowRight, IconBell, IconHelp, IconShield, IconStar } from "@/components/ui/icons";
 import { NextStrip } from "@/components/ui/NextStrip";
 import { Term } from "@/components/ui/Term";
@@ -33,7 +34,8 @@ export default function Home() {
           <UploadPanel />
         </div>
 
-        <section className="section grid grid-12" aria-labelledby="get-title">
+        <RevealOnScroll>
+        <section className="section grid grid-12 plate" aria-labelledby="get-title" data-reveal>
           <div className="span-5 stack-sm">
             <div className="eyebrow">What you receive</div>
             <h2 id="get-title">One clear email with everything the kitchen needs</h2>
@@ -84,6 +86,7 @@ export default function Home() {
             </div>
           </div>
         </section>
+        </RevealOnScroll>
       </div>
       <Tour />
     </>
