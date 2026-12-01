@@ -140,3 +140,19 @@ export function hostProblemsEmail(eventId: string, filename: string, errors: str
     ].join("\n"),
   };
 }
+
+
+/** Reply-backs ("revert back") sent in the guest's own thread after code has decided what their reply means. */
+export function replyBackConfirmed(run: RunLike, g: Guest, size: number): Composed {
+  const diet = g.dietary.length ? g.dietary.map((d) => (d.note || d.category) + (d.who === "plus_one" ? " (guest)" : "")).join(", ") : "none noted";
+  return {
+    subject: SUBJECTS.replyBack(run.event_id, run.name),
+    body: [`Thank you, ${firstName(g.name)}. You're confirmed for ${run.name} with ${size} guest${size === 1 ? "" : "s"}. Dietary: ${diet}.`, ``, `If anything changes, just reply to this email.`, ``, `Basil & Brass`].join("\n"),
+  };
+}
+export function replyBackNoted(run: RunLike, g: Guest): Composed {
+  return { subject: SUBJECTS.replyBack(run.event_id, run.name), body: [`Noted, thank you, ${firstName(g.name)}.`, ``, `Basil & Brass`].join("\n") };
+}
+export function replyBackDeclined(run: RunLike, g: Guest): Composed {
+  return { subject: SUBJECTS.replyBack(run.event_id, run.name), body: [`Thank you for letting us know, ${firstName(g.name)}. We'll miss you at ${run.name}.`, ``, `Basil & Brass`].join("\n") };
+}

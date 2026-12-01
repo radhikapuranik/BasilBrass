@@ -124,6 +124,18 @@ create table if not exists tick_log (
   result jsonb
 );
 
+alter table guests add column if not exists thread_id text;
+alter table guests add column if not exists thread_subject text;
+alter table guests add column if not exists last_message_id text;
+alter table guests add column if not exists thread_refs text;
+alter table guests add column if not exists reply_backs integer not null default 0;
+create index if not exists guests_thread_idx on guests (thread_id);
+
+create table if not exists gmail_seen (
+  message_id text primary key,
+  processed_at timestamptz not null default now()
+);
+
 create table if not exists locks (
   key text primary key,
   owner text not null,

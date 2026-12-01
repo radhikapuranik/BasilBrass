@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { config } from "./env";
 import type { Deps } from "./engine";
-import { FakeMailer, ResendMailer } from "./mailer";
+import { FakeMailer, type Mailer } from "./mailer";
+import { GmailMailer, gmailConfigured } from "./email/gmail";
 import { MemoryStore } from "./store/memory";
 import { PgStore } from "./store/pg";
 import type { Store } from "./store/types";
 
-const g = globalThis as unknown as { __bbStore?: Store; __bbMailer?: ResendMailer | FakeMailer; __bbRate?: Map<string, { n: number; t: number }> };
+const g = globalThis as unknown as { __bbStore?: Store; __bbMailer?: Mailer; __bbRate?: Map<string, { n: number; t: number }> };
 
 export function getDeps(): Deps {
   if (!g.__bbStore) g.__bbStore = process.env.DATABASE_URL ? new PgStore(process.env.DATABASE_URL) : new MemoryStore();
-  if (!g.__bbMailer) g.__bbMailer = process.env.RESEND_API_KEY ? new ResendMailer(process.env.RESEND_API_KEY) : new FakeMailer();
+  if (!g.__bbMailer) g.__bbMailer = gmailConfigured() ? new GmailMailer() : new FakeMailer();
   return { store: g.__bbStore, mailer: g.__bbMailer, config: config(), now: () => new Date(), useAi: !!process.env.GEMINI_API_KEY };
 }
 

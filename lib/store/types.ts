@@ -37,6 +37,11 @@ export interface Store {
   getGuests(runId: string): Promise<Guest[]>;
   saveGuests(guests: Guest[]): Promise<void>;
   findGuestByToken(token: string): Promise<Guest | null>;
+  findGuestByThreadId(threadId: string): Promise<Guest | null>;
+  setGuestThread(guestId: string, t: { thread_id: string; thread_subject?: string | null; last_message_id: string | null; thread_refs: string | null }): Promise<void>;
+  /** Idempotency for the Gmail poller: true the first time a Gmail message id is seen. */
+  markGmailSeen(messageId: string): Promise<boolean>;
+  markLatestEmailFailed(guestId: string, error: string): Promise<void>;
   /** Guests with this email in OPEN runs, newest run first. */
   findOpenGuestsByEmail(emailLc: string): Promise<{ guest: Guest; run: Run }[]>;
 

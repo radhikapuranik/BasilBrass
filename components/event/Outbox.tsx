@@ -63,7 +63,7 @@ export function Outbox({ emails }: { emails: Any[] }) {
     <div>
       <p className="muted small" style={{ marginTop: 0 }}>
         The <Term k="outbox">outbox</Term> shows every email the system created, newest first. Addresses like <span className="mono">@example.com</span> are recorded here but never
-        delivered. In safe mode, real emails go to the test inbox with an &ldquo;Intended for&rdquo; line.
+        delivered. Real emails go to each guest&apos;s own address from the app&apos;s Gmail account, in one thread per guest.
       </p>
       <div className="filters" role="group" aria-label="Filter emails by type">
         {["ALL", ...types].map((t) => (
@@ -102,7 +102,6 @@ export function Outbox({ emails }: { emails: Any[] }) {
                   </span>
                 </summary>
                 <div className="body">
-                  {e.to !== e.intended_to && <p className="small muted">Delivered to the test inbox ({e.to}) with an &ldquo;Intended for&rdquo; line.</p>}
                   {e.error && <p className="small" style={{ color: "var(--danger)" }}>{e.error}</p>}
                   <pre>{e.body}</pre>
                 </div>

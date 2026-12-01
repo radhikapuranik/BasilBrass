@@ -85,6 +85,13 @@ export interface Guest {
   notes: string[];
   last_reply_at: string | null;
   final_status: FinalStatus | null;
+  /** Gmail conversation with this guest: every later email goes into the same thread. */
+  thread_id: string | null;
+  thread_subject: string | null;
+  last_message_id: string | null;
+  thread_refs: string | null;
+  /** Reply-backs sent for detail-only follow-ups (max 2 per run, to avoid loops). */
+  reply_backs: number;
 }
 
 export interface Run {
@@ -114,7 +121,8 @@ export type EmailType =
   | "SEAT_CONFIRMED"
   | "HOST_PROBLEMS"
   | "ESCALATION"
-  | "FINAL";
+  | "FINAL"
+  | "REPLY_BACK";
 
 export type EmailStatus = "queued" | "sent" | "test_address" | "suppressed" | "failed" | "blocked";
 

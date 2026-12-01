@@ -58,6 +58,11 @@ function toGuest(r: Row): Guest {
     notes: arr<string>(r.notes),
     last_reply_at: iso(r.last_reply_at),
     final_status: (r.final_status as Guest["final_status"]) ?? null,
+    thread_id: (r.thread_id as string | null) ?? null,
+    thread_subject: (r.thread_subject as string | null) ?? null,
+    last_message_id: (r.last_message_id as string | null) ?? null,
+    thread_refs: (r.thread_refs as string | null) ?? null,
+    reply_backs: Number(r.reply_backs ?? 0),
   };
 }
 
@@ -118,6 +123,8 @@ const GUEST_COLS = [
   ["notes", "jsonb"],
   ["last_reply_at", "timestamptz"],
   ["final_status", "text"],
+  ["reply_backs", "int"],
+  // thread_id / thread_subject / last_message_id / thread_refs are written ONLY by setGuestThread (never from stale copies).
 ] as const;
 
 export class PgStore implements Store {
@@ -150,7 +157,7 @@ export class PgStore implements Store {
   /** Apply the idempotent schema once per database (skipped when it is already there). */
   async migrate(force = false) {
     if (!force) {
-      const r = await this.raw(`select to_regclass('public.locks') is not null and to_regclass('public.dietary') is not null as ready`);
+      const r = await this.raw(`select to_regclass('public.locks') is not null and to_regclass('public.dietary') is not null and to_regclass('public.gmail_seen') is not null as ready`);
       if (r[0]?.ready) return;
     }
     for (const s of SCHEMA_STATEMENTS) await this.raw(s);
@@ -165,6 +172,22 @@ export class PgStore implements Store {
       await this.q(`insert into ai_cache(hash,result) values($1,$2) on conflict (hash) do nothing`, [k, JSON.stringify(v)]);
     },
   };
+
+  async findGuestByThreadId(threadId: string) {
+    const r = await this.q(`select * from guests where thread_id=$1 limit 1`, [threadId]);
+    return r[0] ? toGuest(r[0]) : null;
+  }
+  async setGuestThread(guestId: string, t: { thread_id: string; thread_subject?: string | null; last_message_id: string | null; thread_refs: string | null }) {
+    await this.q(`update guests set thread_id=$2, thread_subject=coalesce(thread_subject,$3), last_message_id=coalesce($4,last_message_id), thread_refs=coalesce($5,thread_refs) where id=$1`,
+      [guestId, t.thread_id, t.thread_subject ?? null, t.last_message_id, t.thread_refs]);
+  }
+  async markGmailSeen(messageId: string) {
+    const r = await this.q(`insert into gmail_seen(message_id) values($1) on conflict do nothing returning message_id`, [messageId]);
+    return r.length > 0;
+  }
+  async markLatestEmailFailed(guestId: string, error: string) {
+    await this.q(`update emails set status='failed', error=$2 where id=(select id from emails where guest=$1 and status='sent' order by sent_at desc nulls last limit 1)`, [guestId, error]);
+  }
 
   async ping() {
     try {

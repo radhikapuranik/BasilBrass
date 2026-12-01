@@ -17,3 +17,7 @@
 - [ ] Uploaded the template on the live site; saw the dashboard; Close now → Final report shows `G001 | …`.
 - [ ] Demo video uploaded and set to **"Anyone with the link can view"**; link pasted above and opened in incognito.
 - [x] cron-job.org job "Basil & Brass tick" is active (every minute, POST, history shows 200) — the main scheduler. Backups: lazy ticks on every API call, GitHub Actions `tick` workflow (secrets `APP_URL`, `CRON_SECRET` set).
+
+
+## Email (updated)
+Emails go to the real guests from the app's Gmail account (Google sign-in, OAuth: `gmail.send` + `gmail.modify` only). Replies are read from that inbox every minute; every reply by email gets one reply-back in the same thread (confirmation, the one clarification, or "Noted, thank you"); declines get none by default. Subjects start with `[EV-01]` (threaded emails: `Re: [EV-01] …`).

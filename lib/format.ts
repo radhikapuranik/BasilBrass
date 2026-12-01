@@ -145,6 +145,7 @@ export const SUBJECTS = {
   hostProblems: (e: string) => `${prefix(e)} Problem with your guest list`,
   escalation: (e: string, guestId: string) => `${prefix(e)} ESCALATION [${guestId}]`,
   final: (e: string) => `${prefix(e)} Final headcount`,
+  replyBack: (e: string, name: string) => `${prefix(e)} Thank you: ${name}`,
 };
 
 /** Reserved test domains: recorded in the outbox only, never really sent. */

@@ -41,7 +41,7 @@ export default function About() {
         <section className="card">
           <h2 style={{ fontSize: 20 }}>Built with</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Next.js on Vercel · Neon Postgres · Gemini Flash for reading replies · Resend for email · SheetJS for Excel · zod, Vitest and Playwright for checks · GSAP for motion.
+            Next.js on Vercel · Neon Postgres · Gemini Flash for reading replies · Gmail (Google sign-in) for sending and reading email · SheetJS for Excel · zod, Vitest and Playwright for checks · GSAP for motion.
           </p>
         </section>
         <div className="row">

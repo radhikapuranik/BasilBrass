@@ -3,7 +3,7 @@ import { isReservedTestAddress } from "./format";
 import type { AppConfig } from "./env";
 import type { Mailer, OutgoingMail } from "./mailer";
 import type { Store } from "./store/types";
-import type { EmailRecord, EmailType } from "./types";
+import type { EmailRecord, EmailType, Guest } from "./types";
 
 export interface EmailIntent {
   key: string; // idempotency key: run, guest, type, number
@@ -25,10 +25,11 @@ export interface OutboxDeps {
 }
 
 /**
- * The ONLY way email leaves the system.
- * - Hard block: the recipient must be in `allowed` (this run's guests + host) or TEST_INBOX.
- * - Reserved test domains (example.com, *.test …) are recorded only (status test_address).
- * - Safe mode: real messages go to TEST_INBOX with an "Intended for" banner.
+ * The ONLY way email leaves the system. Emails go to the REAL guest or host address (no redirect).
+ * - Hard block: the recipient must be in `allowed` (this run's guests + host); anyone else (e.g. the caterer) is refused.
+ * - Reserved test domains (example.com, *.test, *.invalid, localhost) are recorded only (status test_address): Gmail would bounce them.
+ * - Threading: once a guest has a Gmail thread, every later email to them continues it (threadId, In-Reply-To, References,
+ *   subject "Re: <first subject>", which still carries the [EV-xx] tag after "Re: ").
  * - Idempotency: a key that was already used is never sent again.
  */
 export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allowed: Set<string>): Promise<EmailRecord[]> {
@@ -41,9 +42,14 @@ export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allow
   if (needsReal) budget = Math.max(0, cfg.dailyCap - (await deps.store.countRealSendsSince(dayAgo).catch(() => 0)));
 
   const allowedLc = new Set([...allowed].map((a) => a.toLowerCase()));
-  if (cfg.testInbox) allowedLc.add(cfg.testInbox.toLowerCase());
+  // Existing Gmail threads, per guest (so reminders, clarifications and reply-backs stay in one conversation).
+  const runIds = [...new Set(intents.map((i) => i.run_id).filter((x): x is string => !!x))];
+  const guestById = new Map<string, Guest>();
+  for (const rid of runIds) for (const g of await deps.store.getGuests(rid).catch(() => [] as Guest[])) guestById.set(g.id, g);
 
   const records: EmailRecord[] = intents.map((i) => {
+    const th = i.guest_id ? guestById.get(i.guest_id) : undefined;
+    const subject = th?.thread_id && th.thread_subject ? `Re: ${th.thread_subject.replace(/^Re:\s*/i, "")}` : i.subject;
     const rec: EmailRecord = {
       id: randomUUID(),
       run_id: i.run_id,
@@ -52,7 +58,7 @@ export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allow
       idempotency_key: i.key,
       to: i.intended_to,
       intended_to: i.intended_to,
-      subject: i.subject,
+      subject,
       body: i.body,
       status: "queued",
       provider_id: null,
@@ -68,19 +74,11 @@ export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allow
       rec.status = "test_address";
       rec.error = null;
       rec.sent_at = createdAt;
-    } else if (cfg.deliveryMode === "safe") {
-      if (!cfg.testInbox) {
-        rec.status = "suppressed";
-        rec.error = "Safe mode and TEST_INBOX is not set: recorded only.";
-      } else {
-        rec.to = cfg.testInbox;
-        rec.body = `[Safe mode] Intended for: ${i.intended_name} <${i.intended_to}>\n------------------------------------------------\n\n${i.body}`;
-      }
     }
     return rec;
   });
 
-  // Daily cap (Resend free plan): over the cap → recorded only.
+  // Daily cap (Gmail sending limits): over the cap → recorded only, never sent.
   for (const r of records) {
     if (r.status !== "queued") continue;
     if (budget <= 0) {
@@ -96,9 +94,11 @@ export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allow
     const byKey = new Map(intents.map((i) => [i.key, i]));
     const msgs: OutgoingMail[] = toSend.map((r) => {
       const reply = byKey.get(r.idempotency_key)?.reply_to;
-      return { from: cfg.from, to: r.to, subject: r.subject, text: r.body, ...(reply ? { reply_to: reply } : {}) };
+      const th = r.guest_id ? guestById.get(r.guest_id) : undefined;
+      const thread = th?.thread_id ? { thread_id: th.thread_id, ...(th.last_message_id ? { in_reply_to: th.last_message_id } : {}), ...(th.thread_refs ? { references: th.thread_refs } : {}) } : {};
+      return { from: cfg.from, to: r.to, subject: r.subject, text: r.body, ...(reply ? { reply_to: reply } : {}), ...thread };
     });
-    let result: { ids: (string | null)[]; error: string | null };
+    let result: { ids: (string | null)[]; error: string | null; thread_ids?: (string | null)[]; message_ids?: (string | null)[] };
     try {
       result = await deps.mailer.sendBatch(msgs);
     } catch (e) {
@@ -112,6 +112,16 @@ export async function sendEmails(deps: OutboxDeps, intents: EmailIntent[], allow
           r.status = "sent";
           r.provider_id = id;
           r.sent_at = sentAt;
+          const tid = result.thread_ids?.[idx], mid = result.message_ids?.[idx];
+          const g = r.guest_id ? guestById.get(r.guest_id) : undefined;
+          if (g && tid) {
+            const refs = [g.thread_refs, mid].filter(Boolean).join(" ").split(" ").slice(-20).join(" ");
+            g.thread_id = tid; g.thread_subject = g.thread_subject ?? r.subject; g.last_message_id = mid ?? g.last_message_id; g.thread_refs = refs || g.thread_refs;
+            return Promise.all([
+              deps.store.setGuestThread(g.id, { thread_id: tid, thread_subject: r.subject, last_message_id: mid ?? null, thread_refs: refs || null }).catch(() => undefined),
+              deps.store.updateEmail(r.id, { status: r.status, provider_id: r.provider_id, sent_at: r.sent_at, error: r.error }).catch(() => undefined),
+            ]);
+          }
         } else {
           r.status = "failed";
           r.error = result.error ?? "Send failed";

@@ -46,7 +46,7 @@ export function makeDeps(clock = new Clock(), cfg: Partial<Deps["config"]> = {})
     mailer,
     now: clock.now,
     useAi: false,
-    config: { appUrl: "https://rsvp.test", from: "B&B <onboarding@resend.dev>", deliveryMode: "safe", testInbox: "inbox@school.co", inboundAddress: "", dailyCap: 1000, ...cfg },
+    config: { appUrl: "https://rsvp.test", from: "Basil & Brass RSVP <rsvp@gmail.test>", dailyCap: 1000, ackOnDecline: false, ...cfg },
   };
   return { deps, store, mailer, clock };
 }

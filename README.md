@@ -65,9 +65,9 @@ None: 1
 | Seats | Party size = 1 + plus-ones; parties never split (`SPLIT_PARTIES=false`). Order: VIPs with a clear yes (by confirmation time), then everyone else (by confirmation time), ties by row order. A party that doesn't fit is waitlisted and the walk continues (`SKIP_AND_CONTINUE=true`). Non-replying VIPs hold no seat. |
 | Seat emails | Waitlist notice / "seat confirmed" when a guest's seat changes before close, at most 3 per guest; at close, any waitlisted guest not yet told gets a waitlist notice. |
 | Close | `closes_at = first invite + window`. Finalized exactly once (lock + idempotency keys + `open→final` guard). |
-| No acknowledgements | No "thank you" emails to guests (keeps counts predictable). |
+| Reply-backs | Every reply that arrives by email gets ONE short reply-back in the guest's Gmail thread, decided by code: clear yes and seated → confirmation (party size + dietary); waitlisted → the waitlist notice; unclear → the one clarification; detail-only follow-up → "Noted, thank you" (max 2); decline / opt-out → nothing (`ACK_ON_DECLINE=false`). Never to auto-replies, bounces, unknown senders or after close. |
 | Re-used Event IDs | Allowed. Each upload is a separate run with its own UUID. `GET /api/events/by-event-id/{eventId}` returns the latest. |
-| Caterer | Hard block in the send function: only this run's guests, its host, or `TEST_INBOX` can be emailed. |
+| Caterer | Hard block in the send function: only this run's guests and its host can be emailed. |
 | Ignored replies | Auto-replies / out-of-office, bounces, exact duplicates (same message id, or same text within 60 s), replies after close, unknown senders. |
 
 ### Reading replies
@@ -80,14 +80,14 @@ None: 1
 **Reply suite** (`tests/replies.cases.json`, 241 cases incl. typos, Hinglish, Devanagari, emojis, forwarded/signed emails and prompt-injection attempts): full pipeline with Gemini **241/241 (100%)**, 100% on opt-outs and clear NOs; the rules alone decide 187/241 cases with **0 mistakes** (rules-only best guess on every case: 93.4%). Run `npm run test:replies`.
 
 ## Email delivery (easy words)
-- Emails are sent with **Resend**. Until you verify your own domain, Resend only delivers to *your own* account email. So `DELIVERY_MODE=safe` (default) sends every real email to `TEST_INBOX` with a line at the top: `Intended for: <name> <email>`.
-- `DELIVERY_MODE=live` sends to the real guests (only after verifying a domain at resend.com/domains; optional).
-- Reserved test addresses (`@example.com/.org/.net`, `*.example`, `*.test`, `*.invalid`, `localhost`) are never sent; they are recorded in the Outbox with status `test_address`.
+- Emails are sent from the app's own **Gmail account**, connected once with Google sign-in (OAuth: `npm run gmail:auth`). They go to the **real** guests and host in the Excel file. Nothing is redirected.
+- Each guest has one Gmail thread: reminders, the clarification, seat notices and reply-backs continue it (subject `Re: [EV-01] …`, `In-Reply-To` / `References` set). New threads (first invite, host emails) start with `[EV-01]`.
+- Reserved test addresses (`@example.com/.org/.net`, `*.example`, `*.test`, `*.invalid`, `localhost`) are never sent; they are recorded in the Outbox with status `test_address` (Gmail would bounce them).
 - Every email, sent or not, is stored and visible in the dashboard Outbox and `GET /api/events/{runId}/outbox`.
-- A daily cap (`EMAIL_DAILY_CAP`, default 90) protects the Resend free plan; extra emails are recorded as `suppressed`.
+- Sends are paced (≤ 5/second) and retried on 429/5xx. A daily cap (`EMAIL_DAILY_CAP`, default 400, under Gmail's limit) records extra emails as `suppressed`; the run page warns the host when a run could exceed it.
 
 ### Receiving replies by email
-Resend's inbound feature calls `POST /api/inbound` (`email.received`, signature verified with `RESEND_WEBHOOK_SECRET`), the app fetches the full message and runs the same pipeline. Replies are matched by the per-guest Reply-To address `<token>@<your-inbound-domain>` (set `RESEND_INBOUND_ADDRESS`, found in Resend → Emails → Receiving → ⋯ → Receiving address) or the `Ref:` line. Fallbacks that always work: the personal reply link `/r/<token>` and `POST /api/events/{runId}/replies`.
+On every tick (cron-job.org every minute) the app searches its Gmail inbox (`in:inbox -label:RSVP-Processed -from:me`, since the oldest open run started), reads each new message, runs the same pipeline (matched by Gmail thread, then the reply token, then sender + `[EV-xx]`, then sender), sends the reply-back, and labels the message `RSVP-Processed`. A message is processed once. Bounces mark the email failed. Other paths into the same pipeline: the personal reply link `/r/<token>` and `POST /api/events/{runId}/replies`.
 
 ## Scheduling (minutes matter)
 `processDue(runId)` is idempotent: due reminders → seats → seat emails → finalize once at close. Reminders are only sent *before* the close, so something must wake the app every minute:
@@ -123,13 +123,13 @@ curl https://basilbrass.vercel.app/api/health
 | GET | `/api/events/{runId}/outbox` | every email: to, intended_to, subject, body, type, status, time |
 | GET | `/api/events/{runId}/report` | `{final, subject, body, escalations:[{subject, body}]}` |
 | POST | `/api/events/{runId}/close-now`, `/fast-forward` | demo controls |
-| POST | `/api/inbound` | Resend webhook |
+| POST | `/api/inbound` | kept for compatibility (replies are read from Gmail) |
 | GET/POST | `/api/tick` | 401 without `Bearer CRON_SECRET` |
 | GET | `/api/health` | `{ok, db, email, ai}` |
 | GET | `/template.xlsx` | the template |
 
 ## Environment variables (names only; see `.env.example`)
-`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `RESEND_API_KEY`, `RESEND_FROM`, `RESEND_INBOUND_ADDRESS`, `RESEND_WEBHOOK_SECRET`, `TEST_INBOX`, `DELIVERY_MODE`, `APP_URL`, `CRON_SECRET`, `EMAIL_DAILY_CAP`. (`CRONJOB_API_KEY` is only used locally to create the cron-job.org job.)
+`DATABASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GMAIL_SENDER`, `APP_URL`, `CRON_SECRET`, `EMAIL_DAILY_CAP`, `ACK_ON_DECLINE`. (`CRONJOB_API_KEY` is only used locally to create the cron-job.org job.)
 
 ## Run locally and test
 ```bash
@@ -144,7 +144,7 @@ BASE_URL=http://localhost:3000 npx tsx scripts/screenshots.ts  # design QA scree
 ```
 
 ## Stack and layout
-Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Resend · SheetJS · zod · Vitest · Playwright · GSAP (lazy-loaded) · self-hosted fonts (Bricolage Grotesque, Hanken Grotesk, JetBrains Mono).
+Next.js 15 (App Router, TypeScript strict) on Vercel (Git integration) · Neon Postgres · Gemini Flash · Gmail API (OAuth) · SheetJS · zod · Vitest · Playwright · GSAP (lazy-loaded) · self-hosted fonts (Bricolage Grotesque, Hanken Grotesk, JetBrains Mono).
 - `lib/format.ts` – every format assumption and constant
 - `lib/excel.ts` – parsing + validation · `lib/ruleParser.ts`, `lib/ai.ts`, `lib/reader.ts` – reading replies · `lib/decide.ts` – state machine · `lib/seats.ts` – seats · `lib/report.ts` – final report · `lib/engine.ts` – upload, replies, `processDue`, close · `lib/outbox.ts` – the only way email leaves · `lib/store/*` – Postgres + in-memory stores
 - `app/api/*` – JSON API (frozen; guarded by `tests/contract.test.ts`) · `app/*` + `components/*` – UI (see [docs/DESIGN.md](docs/DESIGN.md))

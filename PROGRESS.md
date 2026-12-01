@@ -21,7 +21,9 @@
 
 ## Next (needs the user)
 - Record the demo video (docs/DEMO_SCRIPT.md) and add the link to SUBMISSION.md.
-- After grading: rotate the Neon, Gemini, Resend and cron-job.org keys (they were pasted in chat).
+- After grading: rotate the Neon, Gemini and cron-job.org keys (they were pasted in chat); the Resend key is no longer used (delete it in Resend).
 
 ## Open questions
-- None blocking. Inbound address must be read from the Resend dashboard (no API for it).
+- Gmail sign-in must be done once by the account owner (`npm run gmail:auth`).
+
+- Phase 8 (Mihirr's instructions): email switched from Resend to **Gmail via Google sign-in (OAuth)**. Emails go to the REAL guests and host (no test-inbox redirect, no safe mode). One Gmail thread per guest (threadId + In-Reply-To + References, `Re: [EV-01] …`). Replies are read from the Gmail inbox on every tick and labelled `RSVP-Processed` (processed once). Every email reply gets one reply-back decided by code; declines get none (`ACK_ON_DECLINE=false`, to confirm with Mihirr). Resend code, webhook body and env vars removed (`/api/inbound` kept as a no-op for the route list). Tests 88/88; report/API fixture snapshot unchanged.

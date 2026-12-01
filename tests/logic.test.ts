@@ -15,7 +15,8 @@ export function G(over: Partial<Guest> = {}): Guest {
     id: `id${n}`, run_id: "r", guest_id: `G${String(n).padStart(3, "0")}`, name: `Guest ${n}`, email: `g${n}@example.com`, email_lc: `g${n}@example.com`,
     is_vip: false, row_order: n, token: newToken(), state: "PENDING", plus_ones: 0, plus_ones_certain: false, confirmed_at: null, seat_state: null,
     opted_out: false, silenced: false, replied: false, clarification_sent_at: null, asked: [], reminders_sent: 0, seat_emails_sent: 0, last_seat_notice: null,
-    dietary: [], dietary_stated: false, notes: [], last_reply_at: null, final_status: null, ...over,
+    dietary: [], dietary_stated: false, notes: [], last_reply_at: null, final_status: null,
+    thread_id: null, thread_subject: null, last_message_id: null, thread_refs: null, reply_backs: 0, ...over,
   };
 }
 const yes = (min: number, over: Partial<Guest> = {}) => G({ state: "YES", confirmed_at: new Date(Date.UTC(2026, 0, 1, 0, min)).toISOString(), ...over });

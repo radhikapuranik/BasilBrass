@@ -246,8 +246,9 @@ describe("e2e (g)(h)(i)(j) and safety", () => {
     const r = await upload(deps, eventFile([["G1", "A", "a@realmail.com", "No"]], { host_email: "h@realmail.com" }));
     expect(r.ok).toBe(true);
     const list = await emails(deps, r.run_id!);
-    expect(list[0]).toMatchObject({ status: "failed", to: "inbox@school.co", intended_to: "a@realmail.com" });
-    expect(list[0].body).toMatch(/Intended for: A <a@realmail.com>/);
+    // Real recipients only (Gmail): no redirect to a test inbox, no "Intended for" banner.
+    expect(list[0]).toMatchObject({ status: "failed", to: "a@realmail.com", intended_to: "a@realmail.com" });
+    expect(list[0].body).not.toMatch(/Intended for/);
   });
   it("(j) two uploads with the same Event ID at once → two independent runs", async () => {
     const { deps } = makeDeps();

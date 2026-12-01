@@ -56,7 +56,7 @@ const GROUPS: [string, Ep[]][] = [
   [
     "System",
     [
-      { m: "POST", p: "/api/inbound", d: "Resend `email.received` webhook (signature verified)." },
+      { m: "POST", p: "/api/inbound", d: "Kept for compatibility; replies are read from the app's Gmail inbox on every tick (no webhook)." },
       { m: "GET/POST", p: "/api/tick", d: "Process due work for all open runs. Needs Authorization: Bearer CRON_SECRET (401 otherwise)." },
       { m: "GET", p: "/api/health", d: "{ok, db, email, ai}. Never throws.", ex: `curl ${BASE}/api/health` },
       { m: "GET", p: "/template.xlsx", d: "The input template." },

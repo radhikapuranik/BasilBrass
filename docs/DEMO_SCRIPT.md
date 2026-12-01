@@ -52,3 +52,7 @@ Point at the journey: every step is now ticked.
 **8. Wrap up (3:25–3:50)**
 Click **How it works** in the header and scroll a little. *"Every rule is written in plain words here."*
 Then show the GitHub repo page. *"The code is public, and Vercel deploys straight from this repo. A cron job wakes the app every minute, so reminders and the close happen on time even when nobody is watching. And the system only ever talks to guests and the host. It never contacts the caterer."*
+
+
+## Live email (Gmail)
+*"The invites you just saw went to the real guests from our Gmail account. When a guest replies by email, the app reads the inbox every minute, decides what the reply means, and answers in the same thread: a confirmation with the party size and dietary notes, the one clarifying question, or 'Noted, thank you'. Someone who declines is never emailed again."*

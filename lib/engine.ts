@@ -18,6 +18,9 @@ import {
   reminderEmail,
   seatConfirmedEmail,
   waitlistEmail,
+  replyBackConfirmed,
+  replyBackDeclined,
+  replyBackNoted,
 } from "./templates";
 import type { EmailRecord, Guest, ParsedReply, ReplyRecord, ReplySource, Run } from "./types";
 
@@ -38,11 +41,9 @@ function allowedFor(run: Run, guests: Guest[]): Set<string> {
   return new Set([run.host_email.toLowerCase(), ...guests.map((g) => g.email_lc)]);
 }
 
-function replyTo(deps: Deps, g: Guest): string | undefined {
-  const inbound = deps.config.inboundAddress;
-  if (!inbound || !inbound.includes("@")) return undefined;
-  const domain = inbound.split("@")[1];
-  return `${g.token}@${domain}`;
+/** Replies come back to the app's own Gmail inbox (matched by thread first), so no separate Reply-To is needed. */
+function replyTo(_deps: Deps, _g: Guest): string | undefined {
+  return undefined;
 }
 
 async function withRunLock<T>(deps: Deps, runId: string, waitMs: number, fn: () => Promise<T>): Promise<T | null> {
@@ -158,7 +159,15 @@ export async function createRunFromUpload(deps: Deps, filename: string, data: Ui
     notes: [],
     last_reply_at: null,
     final_status: null,
+    thread_id: null,
+    thread_subject: null,
+    last_message_id: null,
+    thread_refs: null,
+    reply_backs: 0,
   }));
+  // Gmail sending limit: warn the host (on the run page) when this run could need more emails than one day allows.
+  const worst = guests.length * (2 + MAX_REMINDERS + MAX_SEAT_EMAILS) + 2;
+  if (worst > deps.config.dailyCap) run.notes = [...run.notes, `Heads-up: this run could need up to ${worst} emails, more than the ${deps.config.dailyCap}/day the app allows itself on Gmail. Emails over the limit are recorded in the outbox, not sent.`];
   await deps.store.createRun(run, guests);
   await deps.store.logUpload({ id: uploadId, filename, ok: true, run_id: run.id, errors: [], warnings: v.warnings, created_at: nowIso }).catch(() => undefined);
 
@@ -395,6 +404,8 @@ export interface ReplyInput {
   headers?: Record<string, string> | null;
   providerMessageId?: string | null;
   receivedAt?: string | null;
+  /** Gmail thread the reply arrived in (matched first). */
+  threadId?: string | null;
 }
 
 export interface ReplyOutcome {
@@ -417,6 +428,10 @@ export interface ReplyOutcome {
 }
 
 async function matchGuest(deps: Deps, input: ReplyInput, raw: string): Promise<{ guest: Guest; by: string } | null> {
+  if (input.threadId) {
+    const g = await deps.store.findGuestByThreadId(input.threadId);
+    if (g && (!input.runId || g.run_id === input.runId)) return { guest: g, by: "thread" };
+  }
   const token = (input.token || extractToken(...(input.to ?? []), raw, input.html ?? "", input.subject ?? ""))?.toLowerCase();
   if (token) {
     const g = await deps.store.findGuestByToken(token);
@@ -441,6 +456,33 @@ async function matchGuest(deps: Deps, input: ReplyInput, raw: string): Promise<{
     if (hits[0]) return { guest: hits[0].guest, by: "email" };
   }
   return null;
+}
+
+/**
+ * One reply-back per processed reply:
+ * - clear YES and seated → confirmation (unless a seat notice is going out now, which already answers them);
+ * - YES but waitlisted → the waitlist notice counts; unclear → the one clarification counts (nothing more after it);
+ * - NO / opt-out → nothing, unless ACK_ON_DECLINE=true; detail-only follow-ups → "Noted, thank you" (max 2 per guest).
+ */
+function replyBackFor(deps: Deps, run: Run, g: Guest, kind: string, intents: EmailIntent[], seatIntents: EmailIntent[], replyId: string): EmailIntent | null {
+  const base = { run_id: run.id, guest_id: g.id, intended_to: g.email, intended_name: g.name, reply_to: replyTo(deps, g) };
+  const key = `${run.id}:${g.id}:REPLY_BACK:${replyId}`;
+  if (kind === "YES") {
+    if (seatIntents.some((i) => i.guest_id === g.id) || g.seat_state === "WAITLISTED") return null;
+    const m = replyBackConfirmed(run, g, partySize(g));
+    return { key, type: "REPLY_BACK", ...base, subject: m.subject, body: m.body };
+  }
+  if (kind === "NO" || kind === "OPT_OUT") {
+    if (!deps.config.ackOnDecline) return null;
+    const m = replyBackDeclined(run, g);
+    return { key, type: "REPLY_BACK", ...base, subject: m.subject, body: m.body };
+  }
+  if (kind === "DETAIL_ONLY" && !g.silenced && g.reply_backs < 2 && !intents.length) {
+    g.reply_backs += 1;
+    const m = replyBackNoted(run, g);
+    return { key, type: "REPLY_BACK", ...base, subject: m.subject, body: m.body };
+  }
+  return null; // CLARIFY (the clarification is the reply-back), UNCLEAR_FINAL, IGNORED
 }
 
 export async function ingestReply(deps: Deps, input: ReplyInput): Promise<ReplyOutcome> {
@@ -574,6 +616,11 @@ export async function ingestReply(deps: Deps, input: ReplyInput): Promise<ReplyO
     }
     for (const n of d.notes) if (!g.notes.includes(n)) g.notes.push(n);
     const seatIntents = recomputeSeats(deps, fresh, guests, true);
+    // Reply-back ("revert back") to replies that arrived by email, decided by code, in the guest's thread.
+    if (input.source === "email" && !older) {
+      const rb = replyBackFor(deps, fresh, g, d.kind, intents, seatIntents, replyId);
+      if (rb) intents.push(rb);
+    }
     await deps.store.saveGuests(guests);
     const allowed = allowedFor(fresh, guests);
     const sent = [...(await sendEmails(deps, intents, allowed)), ...(await sendEmails(deps, seatIntents, allowed))];

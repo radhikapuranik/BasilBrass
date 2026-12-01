@@ -67,7 +67,33 @@ export class MemoryStore implements Store {
     return [...this.guests.values()].filter((g) => g.run_id === runId).sort((a, b) => a.row_order - b.row_order).map(clone);
   }
   async saveGuests(guests: Guest[]) {
-    for (const g of guests) this.guests.set(g.id, clone(g));
+    for (const g of guests) {
+      const cur = this.guests.get(g.id);
+      // Thread fields are owned by setGuestThread (same rule as the Postgres store).
+      this.guests.set(g.id, { ...clone(g), ...(cur ? { thread_id: cur.thread_id, thread_subject: cur.thread_subject, last_message_id: cur.last_message_id, thread_refs: cur.thread_refs } : {}) });
+    }
+  }
+  gmailSeen = new Set<string>();
+  async findGuestByThreadId(threadId: string) {
+    const g = [...this.guests.values()].find((x) => x.thread_id === threadId);
+    return g ? clone(g) : null;
+  }
+  async setGuestThread(guestId: string, t: { thread_id: string; thread_subject?: string | null; last_message_id: string | null; thread_refs: string | null }) {
+    const g = this.guests.get(guestId);
+    if (!g) return;
+    g.thread_id = t.thread_id;
+    g.thread_subject = g.thread_subject ?? t.thread_subject ?? null;
+    if (t.last_message_id) g.last_message_id = t.last_message_id;
+    if (t.thread_refs) g.thread_refs = t.thread_refs;
+  }
+  async markGmailSeen(messageId: string) {
+    if (this.gmailSeen.has(messageId)) return false;
+    this.gmailSeen.add(messageId);
+    return true;
+  }
+  async markLatestEmailFailed(guestId: string, error: string) {
+    const e = [...this.emails.values()].filter((x) => x.guest_id === guestId && x.status === "sent").sort((a, b) => (b.sent_at ?? "").localeCompare(a.sent_at ?? ""))[0];
+    if (e) { e.status = "failed"; e.error = error; }
   }
   async findGuestByToken(token: string) {
     const g = [...this.guests.values()].find((x) => x.token === token);

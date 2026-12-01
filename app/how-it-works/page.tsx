@@ -53,7 +53,7 @@ export default function HowItWorks() {
                 <IconMail size={24} />
               </div>
               <h2 id="emails-h">Who gets emailed, and when</h2>
-              <p className="muted">At most four emails per guest, and none after they say no.</p>
+              <p className="muted">At most four emails per guest before they reply, one short reply-back to each reply, and none after they say no.</p>
             </div>
             <div className="stack" data-reveal>
               <EmailTimelineDiagram />
@@ -76,7 +76,7 @@ export default function HowItWorks() {
                 <Rule icon={<IconStar size={18} />}>
                   A guest on the <Term k="waitlist">waitlist</Term> is told clearly, and told again if a seat frees up before the close.
                 </Rule>
-                <Rule>Every subject starts with the Event ID in brackets, like <code>[EV-01]</code>. No &ldquo;thank you&rdquo; emails, so counts stay predictable.</Rule>
+                <Rule>Every subject starts with the Event ID in brackets, like <code>[EV-01]</code>. Every reply by email gets one short reply-back in the same thread (a confirmation, the one clarification, or &ldquo;Noted, thank you&rdquo;); a decline gets none.</Rule>
               </ul>
             </div>
           </section>
