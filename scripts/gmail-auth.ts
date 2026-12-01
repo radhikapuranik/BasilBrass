@@ -59,7 +59,8 @@ server.listen(0, "127.0.0.1", () => {
   auth.search = new URLSearchParams({
     client_id: id, redirect_uri: `http://127.0.0.1:${port}/callback`, response_type: "code",
     scope: SCOPES.join(" "), access_type: "offline", prompt: "consent", state,
+    ...(process.env.GMAIL_LOGIN_HINT ? { login_hint: process.env.GMAIL_LOGIN_HINT } : {}),
   }).toString();
   console.log("Opening your browser to sign in to Google. If it does not open, paste this link into a browser:\n" + auth.toString());
-  execFile(process.platform === "darwin" ? "open" : "xdg-open", [auth.toString()], () => undefined);
+  if (!process.env.NO_OPEN) execFile(process.platform === "darwin" ? "open" : "xdg-open", [auth.toString()], () => undefined);
 });
