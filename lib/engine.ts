@@ -616,8 +616,8 @@ export async function ingestReply(deps: Deps, input: ReplyInput): Promise<ReplyO
     }
     for (const n of d.notes) if (!g.notes.includes(n)) g.notes.push(n);
     const seatIntents = recomputeSeats(deps, fresh, guests, true);
-    // Reply-back ("revert back") to replies that arrived by email, decided by code, in the guest's thread.
-    if (input.source === "email" && !older) {
+    // Reply-back ("revert back") to every processed reply (email, reply link or API), decided by code, sent by email in the guest's thread.
+    if (!older) {
       const rb = replyBackFor(deps, fresh, g, d.kind, intents, seatIntents, replyId);
       if (rb) intents.push(rb);
     }

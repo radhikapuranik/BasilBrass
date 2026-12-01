@@ -59,7 +59,13 @@
       "state": "YES",
       "final_status": "ATTENDING",
       "party_size": 2,
-      "emails": []
+      "emails": [
+        {
+          "type": "REPLY_BACK",
+          "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+          "status": "test_address"
+        }
+      ]
     },
     {
       "ok": true,
@@ -119,7 +125,13 @@
       "state": "YES",
       "final_status": "ATTENDING",
       "party_size": 2,
-      "emails": []
+      "emails": [
+        {
+          "type": "REPLY_BACK",
+          "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+          "status": "test_address"
+        }
+      ]
     },
     {
       "ok": true,
@@ -179,7 +191,13 @@
       "state": "YES",
       "final_status": "ATTENDING",
       "party_size": 4,
-      "emails": []
+      "emails": [
+        {
+          "type": "REPLY_BACK",
+          "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+          "status": "test_address"
+        }
+      ]
     },
     {
       "ok": true,
@@ -320,7 +338,8 @@
         "reminders_sent": 0,
         "clarification_sent_at": null,
         "emails_sent": {
-          "INVITE": 1
+          "INVITE": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -445,7 +464,8 @@
         "reminders_sent": 0,
         "clarification_sent_at": null,
         "emails_sent": {
-          "INVITE": 1
+          "INVITE": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -576,7 +596,8 @@
         "clarification_sent_at": null,
         "emails_sent": {
           "INVITE": 1,
-          "REMINDER": 1
+          "REMINDER": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -810,7 +831,7 @@
         "replies": []
       }
     ],
-    "emails_total": 21,
+    "emails_total": 24,
     "report_preview": {
       "subject": "[EV-DEMO] Final headcount",
       "body": "G001 | NO_REPLY | 0\nG002 | ATTENDING | 2\nG003 | DECLINED | 0\nG004 | ATTENDING | 2\nG005 | DECLINED | 0\nG006 | ATTENDING | 4\nG007 | WAITLISTED | 0\nG008 | DECLINED | 0\nG009 | NO_REPLY | 0\nG010 | NO_REPLY | 0\n\nTotal headcount: 8\n\nDietary requirements:\nVegetarian: 1\nNone: 7"
@@ -895,7 +916,8 @@
         "reminders_sent": 0,
         "clarification_sent_at": null,
         "emails_sent": {
-          "INVITE": 1
+          "INVITE": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -1020,7 +1042,8 @@
         "reminders_sent": 0,
         "clarification_sent_at": null,
         "emails_sent": {
-          "INVITE": 1
+          "INVITE": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -1151,7 +1174,8 @@
         "clarification_sent_at": null,
         "emails_sent": {
           "INVITE": 1,
-          "REMINDER": 1
+          "REMINDER": 1,
+          "REPLY_BACK": 1
         },
         "reply_link": "https://rsvp.test/r/<token>",
         "latest_reply": {
@@ -1385,7 +1409,7 @@
         "replies": []
       }
     ],
-    "emails_total": 23,
+    "emails_total": 26,
     "report_preview": {
       "subject": "[EV-DEMO] Final headcount",
       "body": "G001 | NO_REPLY | 0\nG002 | ATTENDING | 2\nG003 | DECLINED | 0\nG004 | ATTENDING | 2\nG005 | DECLINED | 0\nG006 | ATTENDING | 4\nG007 | WAITLISTED | 0\nG008 | DECLINED | 0\nG009 | NO_REPLY | 0\nG010 | NO_REPLY | 0\n\nTotal headcount: 8\n\nDietary requirements:\nVegetarian: 1\nNone: 7"
@@ -1532,11 +1556,27 @@
       "status": "test_address"
     },
     {
+      "type": "REPLY_BACK",
+      "to": "guest2@example.com",
+      "intended_to": "guest2@example.com",
+      "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+      "body": "Thank you, Guest. You're confirmed for Annual Client Dinner with 2 guests. Dietary: none noted.\n\nIf anything changes, just reply to this email.\n\nBasil & Brass",
+      "status": "test_address"
+    },
+    {
       "type": "CLARIFICATION",
       "to": "guest3@example.com",
       "intended_to": "guest3@example.com",
       "subject": "[EV-DEMO] Quick check about Annual Client Dinner",
       "body": "Hi Guest,\n\nThanks for your reply about Annual Client Dinner. We understood that you might come but aren't sure yet.\n\nTo get the numbers right, could you tell us:\n1. Are you coming? (yes or no)\n2. How many people are you bringing besides yourself? (a number, or 0 if it's just you)\n3. Any dietary requirements for you or your guests?\n\nA short answer like \"Yes, just me\" or \"Yes, with 1 guest\" or \"No, sorry\" is perfect.\nNote: this is the only time we'll ask. If it's still unclear, we'll count you as not attending.\n\nHow to reply: just reply to this email in your own words, or use your personal link:\nhttps://rsvp.test/r/<token>\n\nPlease reply by 1 Dec, 3:50 pm IST.\n\nWarm regards,\nBasil & Brass Events, Pune\n\nRef: <token>",
+      "status": "test_address"
+    },
+    {
+      "type": "REPLY_BACK",
+      "to": "guest4@example.com",
+      "intended_to": "guest4@example.com",
+      "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+      "body": "Thank you, Guest. You're confirmed for Annual Client Dinner with 2 guests. Dietary: none noted.\n\nIf anything changes, just reply to this email.\n\nBasil & Brass",
       "status": "test_address"
     },
     {
@@ -1585,6 +1625,14 @@
       "intended_to": "guest10@example.com",
       "subject": "[EV-DEMO] Reminder: please reply about Annual Client Dinner",
       "body": "Hi Guest,\n\nJust a gentle reminder: we haven't heard from you yet about Annual Client Dinner.\n\nAre you coming? Are you bringing anyone (how many)? Any dietary requirements?\n\nHow to reply: just reply to this email in your own words, or use your personal link:\nhttps://rsvp.test/r/<token>\n\nPlease reply by 1 Dec, 3:50 pm IST.\n\nWarm regards,\nBasil & Brass Events, Pune\n\nRef: <token>",
+      "status": "test_address"
+    },
+    {
+      "type": "REPLY_BACK",
+      "to": "guest6@example.com",
+      "intended_to": "guest6@example.com",
+      "subject": "[EV-DEMO] Thank you: Annual Client Dinner",
+      "body": "Thank you, Guest. You're confirmed for Annual Client Dinner with 4 guests. Dietary: all veg.\n\nIf anything changes, just reply to this email.\n\nBasil & Brass",
       "status": "test_address"
     },
     {
